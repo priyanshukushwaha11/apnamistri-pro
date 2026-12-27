@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ApnaMistri Pro</title>
   <meta name="theme-color" content="#1d4ed8" />
-  <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
     body { -webkit-tap-highlight-color: transparent; background: #f3f4f6; }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
@@ -16,615 +18,265 @@
 <body class="font-sans text-gray-800 flex justify-center">
   <div class="w-full max-w-md min-h-screen bg-gray-50 relative flex flex-col shadow-xl overflow-hidden">
 
-    <!-- Header -->
     <header class="bg-blue-700 text-white px-4 pt-4 pb-3 rounded-b-3xl shadow-md">
       <div class="flex justify-between items-center">
         <div>
           <h1 class="text-lg font-extrabold tracking-tight flex items-center gap-1.5">
             ApnaMistri <span class="text-[10px] bg-amber-400 text-gray-900 px-1.5 py-0.5 rounded font-black">PRO</span>
           </h1>
-          <p class="text-[11px] text-blue-100">Verified local workers aapke paas</p>
+          <p id="user-phone-label" class="text-[11px] text-blue-100">Login pending</p>
         </div>
         <div class="flex items-center gap-2">
-          <button id="btn-refer" class="bg-amber-400 text-gray-900 text-[11px] font-bold px-2.5 py-1 rounded-full shadow">
-            +₹10
+          <button id="btn-recharge-open" class="bg-white/15 border border-white/30 text-white text-xs font-bold px-3 py-1 rounded-full">
+            ₹<span id="wallet-balance">0</span> +
           </button>
-          <button id="btn-recharge-open" class="bg-white/15 border border-white/30 text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-            ₹<span id="wallet-balance">50</span> +
-          </button>
+          <button id="btn-logout" class="hidden bg-white/15 text-white text-[10px] font-bold px-2 py-1 rounded-full">Logout</button>
         </div>
       </div>
     </header>
 
-    <!-- Main Content -->
     <main class="flex-1 overflow-y-auto px-3 pt-3 pb-20 space-y-3 hide-scrollbar">
+      <section id="otp-box" class="bg-white p-4 rounded-2xl border space-y-2.5 shadow-sm">
+        <h2 class="text-sm font-bold text-gray-800">Phone OTP Login</h2>
+        <input id="login-phone" type="tel" placeholder="+919876543210" class="w-full px-3 py-2 text-xs border rounded-xl" />
+        <div id="recaptcha-container"></div>
+        <button id="btn-send-otp" class="w-full bg-blue-600 text-white py-2 rounded-xl text-xs font-bold">OTP Bhejein</button>
+        <input id="login-otp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" class="w-full px-3 py-2 text-xs border rounded-xl" />
+        <button id="btn-verify-otp" class="w-full bg-green-600 text-white py-2 rounded-xl text-xs font-bold">Verify & Login</button>
+      </section>
 
-      <!-- HOME VIEW -->
-      <section id="view-home" class="space-y-3">
-        <!-- Search -->
-        <div class="flex gap-2">
-          <input id="search-input" type="text" placeholder="Search karein (e.g., plumber, ramesh)..."
-            class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <button id="btn-voice" class="bg-blue-50 text-blue-700 border border-blue-200 px-3 rounded-xl text-xs font-bold shadow-sm">
-            Mic
-          </button>
-        </div>
-
-        <!-- Categories -->
-        <div class="grid grid-cols-3 gap-2">
-          <button data-cat="All" class="cat-btn bg-blue-600 text-white py-1.5 rounded-xl text-[11px] font-semibold">Sabhi</button>
-          <button data-cat="Electrician" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Electrician</button>
-          <button data-cat="Plumber" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Plumber</button>
-          <button data-cat="Mistri" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Mistri</button>
-          <button data-cat="Labour" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Labour</button>
-          <button data-cat="Painter" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Painter</button>
-        </div>
-
-        <!-- Urgent & Rate Card -->
-        <div class="flex items-center justify-between gap-2">
-          <label class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-semibold shadow-sm cursor-pointer">
+      <section id="app-content" class="hidden space-y-3">
+        <div id="view-home" class="space-y-3">
+          <div class="flex gap-2">
+            <input id="search-input" type="text" placeholder="Search karein (e.g., plumber, ramesh)..."
+              class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs shadow-sm" />
+            <button id="btn-rate-open" class="bg-blue-50 text-blue-700 border border-blue-200 px-3 rounded-xl text-xs font-bold">Rates</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-cat="All" class="cat-btn bg-blue-600 text-white py-1.5 rounded-xl text-[11px] font-semibold">Sabhi</button>
+            <button data-cat="Electrician" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Electrician</button>
+            <button data-cat="Plumber" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Plumber</button>
+            <button data-cat="Mistri" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Mistri</button>
+            <button data-cat="Labour" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Labour</button>
+            <button data-cat="Painter" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Painter</button>
+          </div>
+          <label class="bg-white border border-gray-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-semibold">
             <span>Urgent (₹15):</span>
-            <div class="relative inline-flex items-center">
-              <input id="urgent-toggle" type="checkbox" class="sr-only peer" />
-              <div class="w-9 h-5 bg-gray-300 rounded-full peer peer-checked:bg-red-600 transition"></div>
-              <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow peer-checked:translate-x-4 transition"></div>
-            </div>
+            <input id="urgent-toggle" type="checkbox" class="w-4 h-4" />
           </label>
-          <button id="btn-rate-open" class="bg-blue-50 text-blue-700 border border-blue-200 px-3 py-2 rounded-xl text-xs font-bold shadow-sm">
-            Rate Card
-          </button>
+          <div id="worker-list" class="space-y-2.5 pb-4"></div>
         </div>
 
-        <!-- Partner Hardware Shops -->
-        <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3 space-y-2">
-          <p class="text-[10px] font-bold text-orange-700 tracking-wide uppercase">Partner Hardware Shops</p>
-          <div class="bg-white rounded-xl p-2.5 flex justify-between items-center shadow-sm">
-            <div>
-              <p class="text-xs font-bold text-gray-800">Sharma Electrical & Plumbing</p>
-              <p class="text-[10px] text-gray-500">0.7 km door • Home delivery</p>
-            </div>
-            <button data-phone="+919876500001" class="shop-call bg-orange-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
-              Call
-            </button>
-          </div>
-        </div>
-
-        <!-- Worker List -->
-        <div id="worker-list" class="space-y-2.5 pb-4"></div>
-      </section>
-
-      <!-- BOOKINGS VIEW -->
-      <section id="view-bookings" class="hidden space-y-3">
-        <h2 class="text-sm font-bold text-gray-800">Aapki Bookings</h2>
-        <div id="bookings-list" class="space-y-2.5 text-xs text-gray-500">Abhi koi booking nahi hai.</div>
-      </section>
-
-      <!-- WORKER VIEW -->
-      <section id="view-worker" class="hidden space-y-3">
-        <div class="bg-white p-3 rounded-2xl border border-gray-200 flex justify-between items-center">
-          <div>
-            <p class="text-xs font-bold text-gray-800">Duty Status</p>
-            <p id="duty-status-text" class="text-[11px] font-semibold text-green-600">Online</p>
-          </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input id="duty-toggle" type="checkbox" checked class="sr-only peer" />
-            <div class="w-10 h-5 bg-gray-300 rounded-full peer peer-checked:bg-green-600 transition"></div>
-            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow peer-checked:translate-x-5 transition"></div>
-          </label>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-2.5">
-          <h2 class="text-sm font-bold text-gray-800">Naya Worker Register Karein</h2>
-          <input id="w-name" type="text" placeholder="Poora Naam" class="w-full px-3 py-2 text-xs border rounded-xl" />
-          <select id="w-role" class="w-full px-3 py-2 text-xs border rounded-xl bg-white">
-            <option>Electrician</option>
-            <option>Plumber</option>
-            <option>Mistri</option>
-            <option>Labour</option>
-            <option>Painter</option>
-          </select>
-          <input id="w-phone" type="tel" placeholder="Mobile Number (+91...)" class="w-full px-3 py-2 text-xs border rounded-xl" />
-          <input id="w-rate" type="text" placeholder="Rate (e.g. ₹200 visit / ₹600 din)" class="w-full px-3 py-2 text-xs border rounded-xl" />
-          <button id="btn-register-worker" class="w-full bg-blue-600 text-white py-2 rounded-xl text-xs font-bold">
-            Register Karein
-          </button>
-        </div>
-      </section>
-
-      <!-- ADMIN VIEW -->
-      <section id="view-admin" class="hidden space-y-3">
-        <div class="grid grid-cols-2 gap-2">
-          <div class="bg-white p-3 rounded-2xl border border-gray-200">
-            <p class="text-[10px] text-gray-500">Total Commission</p>
-            <p class="text-lg font-extrabold text-green-600">₹<span id="admin-earnings">0</span></p>
-          </div>
-          <div class="bg-white p-3 rounded-2xl border border-gray-200">
-            <p class="text-[10px] text-gray-500">Active Bookings</p>
-            <p class="text-lg font-extrabold text-blue-600"><span id="admin-bookings">0</span></p>
-          </div>
-        </div>
-
-        <!-- Pending UPI Recharges -->
-        <div class="bg-white border border-gray-200 rounded-2xl p-3 space-y-2">
-          <p class="text-xs font-bold text-gray-700">Pending UPI Recharges</p>
-          <div id="admin-upi-list" class="space-y-2 text-[11px] text-gray-500">Koi pending request nahi.</div>
-        </div>
-
-        <!-- Manage Workers -->
-        <div class="bg-white border border-gray-200 rounded-2xl p-3 space-y-2">
-          <p class="text-xs font-bold text-gray-700">Manage Workers</p>
-          <div id="admin-workers-list" class="space-y-2"></div>
+        <div id="view-bookings" class="hidden space-y-2.5">
+          <h2 class="text-sm font-bold">Aapki Bookings</h2>
+          <div id="bookings-list" class="space-y-2 text-xs text-gray-500">Koi booking nahi.</div>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Navigation -->
-    <nav class="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-2 py-2 flex justify-around text-[11px] font-semibold">
-      <button id="tab-home" data-tab="home" class="nav-btn text-blue-600 flex flex-col items-center">Home</button>
-      <button id="tab-bookings" data-tab="bookings" class="nav-btn text-gray-400 flex flex-col items-center">
-        Bookings (<span id="booking-count">0</span>)
-      </button>
-      <button id="tab-worker" data-tab="worker" class="nav-btn text-gray-400 flex flex-col items-center">Worker</button>
-      <button id="tab-admin" data-tab="admin" class="nav-btn text-gray-400 flex flex-col items-center">Admin</button>
+    <nav class="absolute bottom-0 left-0 right-0 bg-white border-t px-2 py-2 flex justify-around text-[11px] font-semibold">
+      <button id="tab-home" data-tab="home" class="nav-btn text-blue-600">Home</button>
+      <button id="tab-bookings" data-tab="bookings" class="nav-btn text-gray-400">Bookings (<span id="booking-count">0</span>)</button>
+      <a href="./worker.html" class="text-gray-400">Worker App</a>
     </nav>
 
-    <!-- Book Modal -->
-    <div id="book-modal" class="hidden absolute inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-2xl p-4 w-full shadow-xl space-y-3">
-        <h3 id="bm-title" class="text-sm font-bold text-gray-800">Book Worker</h3>
-        <div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl border text-xs">
-          <span>Workers ki sankhya</span>
-          <div class="flex items-center gap-3">
-            <button id="qty-minus" class="w-7 h-7 bg-white border rounded-lg font-bold">-</button>
-            <span id="bm-qty" class="font-bold">1</span>
-            <button id="qty-plus" class="w-7 h-7 bg-white border rounded-lg font-bold">+</button>
-          </div>
-        </div>
-        <div class="text-xs">
-          <label class="block text-gray-500 mb-1">Kaam ki photo (optional)</label>
-          <input id="bm-photo" type="file" accept="image/*" class="w-full text-[11px]" />
-        </div>
-        <div class="flex justify-between items-center text-xs font-bold border-t pt-2">
-          <span>Platform Fee</span>
-          <span id="bm-fee" class="text-green-600">₹5</span>
-        </div>
-        <div class="flex gap-2">
-          <button id="btn-book-cancel" class="flex-1 bg-gray-100 py-2 rounded-xl text-xs font-bold">Cancel</button>
-          <button id="btn-book-confirm" class="flex-1 bg-green-600 text-white py-2 rounded-xl text-xs font-bold">Confirm Book</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Success Modal -->
-    <div id="success-modal" class="hidden absolute inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-2xl p-5 w-full shadow-xl text-center space-y-2">
-        <h3 class="text-sm font-extrabold text-green-600">Booking Confirmed!</h3>
-        <p id="sm-text" class="text-xs text-gray-600"></p>
-        <p class="text-xs">Worker Phone: <b id="sm-phone" class="text-gray-800"></b></p>
-        <div class="bg-blue-50 border border-blue-200 rounded-xl py-2">
-          <p class="text-[10px] text-blue-600 font-semibold">Start OTP</p>
-          <p id="sm-otp" class="text-lg font-black text-blue-800 tracking-widest"></p>
-        </div>
-        <button id="btn-success-close" class="w-full bg-blue-600 text-white py-2 rounded-xl text-xs font-bold mt-2">Theek hai</button>
-      </div>
-    </div>
-
-    <!-- Rate Card Modal -->
-    <div id="rate-modal" class="hidden absolute inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-2xl p-4 w-full shadow-xl space-y-3">
-        <h3 class="text-sm font-bold text-gray-800">Standard Rate Card</h3>
-        <div class="text-xs space-y-1.5 divide-y">
-          <div class="flex justify-between pt-1"><span>Fan Fitting</span><b>₹150</b></div>
-          <div class="flex justify-between pt-1"><span>Switchboard Repair</span><b>₹120</b></div>
-          <div class="flex justify-between pt-1"><span>Tap Repair</span><b>₹100</b></div>
-          <div class="flex justify-between pt-1"><span>Mistri (Full Day)</span><b>₹650</b></div>
-          <div class="flex justify-between pt-1"><span>Labour (Full Day)</span><b>₹450</b></div>
-        </div>
-        <button id="btn-rate-close" class="w-full bg-blue-600 text-white py-2 rounded-xl text-xs font-bold">Band karein</button>
-      </div>
-    </div>
-
-    <!-- Recharge Modal (UPI + UTR) -->
     <div id="recharge-modal" class="hidden absolute inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-2xl p-4 w-full shadow-xl space-y-3 text-center">
-        <h3 class="text-sm font-bold text-gray-800">UPI se Wallet Recharge</h3>
-
+      <div class="bg-white rounded-2xl p-4 w-full space-y-3 text-center">
+        <h3 class="text-sm font-bold">UPI se Wallet Recharge</h3>
         <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-amt="20" class="upi-amt bg-blue-50 border border-blue-200 py-1.5 rounded-lg font-bold text-xs text-blue-700">₹20</button>
-          <button type="button" data-amt="50" class="upi-amt bg-blue-600 border border-blue-600 py-1.5 rounded-lg font-bold text-xs text-white">₹50</button>
-          <button type="button" data-amt="100" class="upi-amt bg-blue-50 border border-blue-200 py-1.5 rounded-lg font-bold text-xs text-blue-700">₹100</button>
+          <button type="button" data-amt="20" class="upi-amt bg-blue-50 border py-1.5 rounded-lg font-bold text-xs">₹20</button>
+          <button type="button" data-amt="50" class="upi-amt bg-blue-600 text-white py-1.5 rounded-lg font-bold text-xs">₹50</button>
+          <button type="button" data-amt="100" class="upi-amt bg-blue-50 border py-1.5 rounded-lg font-bold text-xs">₹100</button>
         </div>
-
-        <div class="bg-gray-50 border rounded-xl p-2.5 text-[11px] space-y-1.5">
-          <p class="text-gray-500">Selected Amount: <b id="upi-selected-amt" class="text-gray-800">₹50</b></p>
-          <p class="text-gray-500">UPI ID: <b id="owner-upi-id" class="text-blue-700">YOUR_UPI_ID@paytm</b></p>
-          <a id="upi-pay-link" href="#" class="block mt-1 bg-green-600 text-white py-1.5 rounded-lg font-bold text-xs">
-            UPI App se Pay Karein
-          </a>
-        </div>
-
-        <div class="flex gap-1.5">
-          <input id="upi-utr" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit UTR paste ya type karein"
-            class="flex-1 px-3 py-1.5 text-xs border rounded-lg" />
-          <button type="button" id="btn-copy-upi" class="bg-gray-100 border px-2.5 rounded-lg text-[10px] font-bold">Copy UPI</button>
-        </div>
-
+        <p class="text-[11px]">UPI ID: <b class="text-blue-700">priyanshukushwaha012345-6@okicici</b></p>
+        <a id="upi-pay-link" href="#" class="block bg-green-600 text-white py-1.5 rounded-lg font-bold text-xs">UPI App se Pay Karein</a>
+        <input id="upi-utr" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit UTR" class="w-full px-3 py-1.5 text-xs border rounded-lg" />
         <button id="btn-submit-utr" class="w-full bg-blue-600 text-white py-2 rounded-xl text-xs font-bold">Request Bhejein</button>
         <button id="btn-recharge-close" class="text-xs text-gray-500">Cancel</button>
       </div>
     </div>
 
+    <div id="rate-modal" class="hidden absolute inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl p-4 w-full space-y-2 text-xs">
+        <h3 class="text-sm font-bold">Rate Card</h3>
+        <div class="flex justify-between"><span>Electrician Visit</span><b>₹200</b></div>
+        <div class="flex justify-between"><span>Plumber Visit</span><b>₹150</b></div>
+        <div class="flex justify-between"><span>Mistri / Din</span><b>₹650</b></div>
+        <div class="flex justify-between"><span>Labour / Din</span><b>₹450</b></div>
+        <button id="btn-rate-close" class="w-full bg-blue-600 text-white py-2 rounded-xl font-bold mt-2">Band karein</button>
+      </div>
+    </div>
   </div>
 
   <script>
     (function () {
-      const OWNER_UPI = "priyanshukushwaha012345-6@okicici"; // <-- Yahan apni asli UPI ID daalein
+      const OWNER_UPI = "priyanshukushwaha012345-6@okicici";
+      const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "apnamistri-1517a.firebaseapp.com",
+        projectId: "apnamistri-1517a",
+        storageBucket: "apnamistri-1517a.firebasestorage.app",
+        messagingSenderId: "612523705561",
+        appId: "YOUR_APP_ID"
+      };
+      firebase.initializeApp(firebaseConfig);
+      const auth = firebase.auth();
+      const db = firebase.firestore();
 
-      const defaultWorkers = [
-        { id: 1, name: "Ramesh Kumar", role: "Electrician", rate: "₹200 visit", rating: "4.8", dist: "0.8 km", phone: "+919876543210", verified: true, featured: true, blocked: false },
-        { id: 2, name: "Suresh Yadav", role: "Plumber", rate: "₹150 visit", rating: "4.6", dist: "1.2 km", phone: "+919123456789", verified: true, featured: false, blocked: false },
-        { id: 3, name: "Mahesh Sharma", role: "Mistri", rate: "₹650 / din", rating: "4.9", dist: "1.5 km", phone: "+919988776655", verified: true, featured: false, blocked: false },
-        { id: 4, name: "Dinesh Verma", role: "Labour", rate: "₹450 / din", rating: "4.5", dist: "0.5 km", phone: "+919012345678", verified: false, featured: false, blocked: false },
-        { id: 5, name: "Raju Painter", role: "Painter", rate: "₹550 / din", rating: "4.7", dist: "2.1 km", phone: "+919811122334", verified: true, featured: false, blocked: false }
-      ];
-
-      let walletBalance = Number(localStorage.getItem("am_wallet") || "50");
-      let workers = JSON.parse(localStorage.getItem("am_workers") || "null") || defaultWorkers;
-      let bookings = JSON.parse(localStorage.getItem("am_bookings") || "[]");
-      let upiRequests = JSON.parse(localStorage.getItem("am_upi_requests") || "[]");
-
+      let currentUser = null;
+      let walletBalance = 0;
+      let workers = [];
       let currentCategory = "All";
-      let selectedWorker = null;
-      let selectedQty = 1;
       let upiAmount = 50;
+      let confirmation = null;
+      let recaptcha = null;
 
-      function saveState() {
-        localStorage.setItem("am_wallet", String(walletBalance));
-        localStorage.setItem("am_workers", JSON.stringify(workers));
-        localStorage.setItem("am_bookings", JSON.stringify(bookings));
-        localStorage.setItem("am_upi_requests", JSON.stringify(upiRequests));
-        document.getElementById("wallet-balance").textContent = walletBalance;
-      }
-
-      function getUnitFee() {
-        return document.getElementById("urgent-toggle").checked ? 15 : 5;
+      function updateUpiLink() {
+        document.getElementById("upi-pay-link").href =
+          "upi://pay?pa=" + encodeURIComponent(OWNER_UPI) + "&pn=ApnaMistri&am=" + upiAmount + "&cu=INR&tn=WalletRecharge";
       }
 
       function renderWorkers() {
         const q = document.getElementById("search-input").value.toLowerCase();
-        const fee = getUnitFee();
-        const list = document.getElementById("worker-list");
-
+        const fee = document.getElementById("urgent-toggle").checked ? 15 : 5;
         const filtered = workers.filter(function (w) {
-          if (w.blocked) return false;
-          const catMatch = currentCategory === "All" || w.role === currentCategory;
-          const qMatch = w.name.toLowerCase().includes(q) || w.role.toLowerCase().includes(q);
-          return catMatch && qMatch;
+          return (currentCategory === "All" || w.role === currentCategory) &&
+            (w.name.toLowerCase().includes(q) || w.role.toLowerCase().includes(q));
+        });
+        document.getElementById("worker-list").innerHTML = filtered.length
+          ? filtered.map(function (w) {
+              return '<div class="bg-white p-3 rounded-2xl border flex justify-between items-center">' +
+                '<div><h3 class="font-bold text-xs">' + w.name + ' <span class="text-[9px] bg-green-100 text-green-700 px-1 rounded">Verified</span></h3>' +
+                '<p class="text-[10px] text-gray-500">' + w.role + ' • ' + w.rate + '</p></div>' +
+                '<button data-id="' + w.id + '" data-name="' + w.name + '" data-role="' + w.role + '" data-phone="' + w.phone + '" data-fee="' + fee + '" class="book-btn bg-green-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">Book ₹' + fee + '</button></div>';
+            }).join("")
+          : '<p class="text-center text-xs text-gray-400 py-4">Abhi koi verified worker nahi hai.</p>';
+      }
+
+      document.getElementById("btn-send-otp").addEventListener("click", function () {
+        const phone = document.getElementById("login-phone").value.trim();
+        if (!phone.startsWith("+91")) { alert("Number +91 ke saath daalein."); return; }
+        if (!recaptcha) recaptcha = new firebase.auth.RecaptchaVerifier("recaptcha-container", { size: "invisible" });
+        auth.signInWithPhoneNumber(phone, recaptcha)
+          .then(function (c) { confirmation = c; alert("OTP bhej diya gaya."); })
+          .catch(function (e) { alert(e.message); });
+      });
+
+      document.getElementById("btn-verify-otp").addEventListener("click", function () {
+        const code = document.getElementById("login-otp").value.trim();
+        if (!confirmation || !code) return;
+        confirmation.confirm(code).catch(function () { alert("Galat OTP."); });
+      });
+
+      document.getElementById("btn-logout").addEventListener("click", function () { auth.signOut(); });
+
+      auth.onAuthStateChanged(function (user) {
+        currentUser = user;
+        document.getElementById("otp-box").classList.toggle("hidden", !!user);
+        document.getElementById("app-content").classList.toggle("hidden", !user);
+        document.getElementById("btn-logout").classList.toggle("hidden", !user);
+        document.getElementById("user-phone-label").textContent = user ? user.phoneNumber : "Login pending";
+        if (!user) return;
+
+        const userRef = db.collection("users").doc(user.uid);
+        userRef.get().then(function (doc) {
+          if (!doc.exists) userRef.set({ phone: user.phoneNumber, wallet: 50, createdAt: Date.now() });
+        });
+        userRef.onSnapshot(function (doc) {
+          walletBalance = (doc.data() && doc.data().wallet) || 0;
+          document.getElementById("wallet-balance").textContent = walletBalance;
         });
 
-        if (!filtered.length) {
-          list.innerHTML = '<p class="text-center text-xs text-gray-400 py-4">Koi worker nahi mila.</p>';
-          return;
-        }
-
-        list.innerHTML = filtered.map(function (w) {
-          return (
-            '<div class="bg-white p-3 rounded-2xl shadow-sm border ' + (w.featured ? "border-amber-400" : "border-gray-100") + ' flex justify-between items-center">' +
-              "<div>" +
-                '<div class="flex items-center gap-1">' +
-                  '<h3 class="font-bold text-gray-800 text-xs">' + w.name + "</h3>" +
-                  (w.verified ? '<span class="text-[9px] bg-green-100 text-green-700 px-1 rounded font-bold">Verified</span>' : "") +
-                "</div>" +
-                '<p class="text-[10px] text-gray-500">' + w.role + " • " + w.rating + " • " + w.dist + "</p>" +
-                '<p class="text-[10px] font-semibold text-blue-600">' + w.rate + "</p>" +
-              "</div>" +
-              '<button data-book-id="' + w.id + '" class="book-worker-btn ' + (fee === 15 ? "bg-red-600" : "bg-green-600") + ' text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">' +
-                'Book<br><span class="text-[9px] font-normal">₹' + fee + "</span>" +
-              "</button>" +
-            "</div>"
-          );
-        }).join("");
-      }
-
-      function updateBookModal() {
-        document.getElementById("bm-qty").textContent = selectedQty;
-        document.getElementById("bm-fee").textContent = "₹" + (selectedQty * getUnitFee());
-      }
-
-      function renderBookings() {
-        const list = document.getElementById("bookings-list");
-        const active = bookings.filter(function (b) { return !b.cancelled; });
-        document.getElementById("booking-count").textContent = active.length;
-
-        if (!bookings.length) {
-          list.textContent = "Abhi koi booking nahi hai.";
-          return;
-        }
-
-        list.innerHTML = bookings.map(function (b) {
-          return (
-            '<div class="bg-white p-3 rounded-xl border ' + (b.cancelled ? "border-gray-200 opacity-60" : "border-blue-200") + ' space-y-2">' +
-              '<div class="flex justify-between items-start">' +
-                "<div>" +
-                  '<p class="font-bold text-gray-800 text-xs">' + b.name + " (" + b.qty + "x " + b.role + ")</p>" +
-                  '<p class="text-[10px] text-gray-500">' + b.phone + "</p>" +
-                  '<p class="text-[10px] text-blue-700 font-bold">Start OTP: ' + b.otp + "</p>" +
-                "</div>" +
-                '<span class="' + (b.cancelled ? "bg-gray-100 text-gray-500" : "bg-red-50 text-red-600") + ' text-[10px] font-bold px-2 py-1 rounded-lg">' +
-                  (b.cancelled ? "Refunded" : "-₹" + b.fee) +
-                 "</span>" +
-              "</div>" +
-              (b.cancelled ? "" : '<button data-cancel-id="' + b.id + '" class="cancel-booking-btn w-full bg-red-50 text-red-600 py-1 rounded-lg text-[10px] font-bold">Cancel & Refund</button>') +
-            "</div>"
-          );
-        }).join("");
-      }
-
-      function renderUpiRequests() {
-        const box = document.getElementById("admin-upi-list");
-        const pending = upiRequests.filter(function (r) { return r.status === "pending"; });
-        if (!pending.length) {
-          box.textContent = "Koi pending request nahi.";
-          return;
-        }
-        box.innerHTML = pending.map(function (r) {
-          return (
-            '<div class="flex justify-between items-center bg-amber-50 p-2 rounded-lg border border-amber-200 gap-2">' +
-              '<div class="truncate"><b>₹' + r.amount + "</b> • UTR: " + r.utr + "</div>" +
-              '<div class="flex gap-1">' +
-                '<button data-approve-id="' + r.id + '" class="approve-upi-btn bg-green-600 text-white px-2 py-0.5 rounded text-[10px] font-bold">Approve</button>' +
-                '<button data-reject-id="' + r.id + '" class="reject-upi-btn bg-red-500 text-white px-2 py-0.5 rounded text-[10px] font-bold">X</button>' +
-              "</div>" +
-            "</div>"
-          );
-        }).join("");
-      }
-
-      function renderAdmin() {
-        const active = bookings.filter(function (b) { return !b.cancelled; });
-        document.getElementById("admin-earnings").textContent = active.reduce(function (s, b) { return s + b.fee; }, 0);
-        document.getElementById("admin-bookings").textContent = active.length;
-        document.getElementById("admin-workers-list").innerHTML = workers.map(function (w) {
-          return (
-            '<div class="flex justify-between items-center text-[11px] bg-gray-50 p-2 rounded-lg border">' +
-              '<span class="' + (w.blocked ? "line-through text-gray-400" : "font-semibold text-gray-800") + '">' + w.name + " (" + w.role + ")</span>" +
-              '<button data-toggle-id="' + w.id + '" class="toggle-block-btn ' + (w.blocked ? "bg-green-600" : "bg-red-500") + ' text-white px-2 py-0.5 rounded text-[10px] font-bold">' +
-                (w.blocked ? "Unblock" : "Block") +
-              "</button>" +
-            "</div>"
-          );
-        }).join("");
-        renderUpiRequests();
-      }
-
-      function updateUpiLink() {
-        document.getElementById("owner-upi-id").textContent = OWNER_UPI;
-        document.getElementById("upi-selected-amt").textContent = "₹" + upiAmount;
-        document.getElementById("upi-pay-link").href =
-          "upi://pay?pa=" + encodeURIComponent(OWNER_UPI) +
-          "&pn=ApnaMistri&am=" + upiAmount + "&cu=INR&tn=WalletRecharge";
-      }
-
-      function switchTab(tab) {
-        ["home", "bookings", "worker", "admin"].forEach(function (t) {
-          document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
-          document.getElementById("tab-" + t).className = t === tab
-            ? "nav-btn text-blue-600 flex flex-col items-center"
-            : "nav-btn text-gray-400 flex flex-col items-center";
-        });
-        if (tab === "admin") renderAdmin();
-      }
-
-      document.querySelectorAll(".cat-btn").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          currentCategory = btn.dataset.cat;
-          document.querySelectorAll(".cat-btn").forEach(function (b) {
-            b.className = "cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border";
+        db.collection("workers").where("verified", "==", true).where("blocked", "==", false)
+          .onSnapshot(function (snap) {
+            workers = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+            renderWorkers();
           });
-          btn.className = "cat-btn bg-blue-600 text-white py-1.5 rounded-xl text-[11px] font-semibold";
+
+        db.collection("bookings").where("customerUid", "==", user.uid).orderBy("createdAt", "desc")
+          .onSnapshot(function (snap) {
+            document.getElementById("booking-count").textContent = snap.size;
+            document.getElementById("bookings-list").innerHTML = snap.size
+              ? snap.docs.map(function (d) {
+                  const b = d.data();
+                  return '<div class="bg-white p-3 rounded-xl border"><b>' + b.workerName + '</b> (' + b.role + ') • OTP: <b>' + b.otp + '</b> • -₹' + b.fee + '</div>';
+                }).join("")
+              : "Koi booking nahi.";
+          });
+      });
+
+      document.getElementById("worker-list").addEventListener("click", function (e) {
+        const btn = e.target.closest(".book-btn");
+        if (!btn || !currentUser) return;
+        const fee = Number(btn.dataset.fee);
+        if (walletBalance < fee) { alert("Wallet mein balance kam hai. Recharge karein."); return; }
+        const otp = Math.floor(1000 + Math.random() * 9000);
+        const userRef = db.collection("users").doc(currentUser.uid);
+        db.runTransaction(function (tx) {
+          return tx.get(userRef).then(function (doc) {
+            const bal = (doc.data() && doc.data().wallet) || 0;
+            if (bal < fee) throw new Error("Insufficient balance");
+            tx.update(userRef, { wallet: bal - fee });
+            tx.set(db.collection("bookings").doc(), {
+              customerUid: currentUser.uid,
+              customerPhone: currentUser.phoneNumber,
+              workerId: btn.dataset.id,
+              workerName: btn.dataset.name,
+              role: btn.dataset.role,
+              workerPhone: btn.dataset.phone,
+              fee: fee,
+              otp: otp,
+              status: "active",
+              createdAt: Date.now()
+            });
+          });
+        }).then(function () { alert("Booked! Start OTP: " + otp); })
+          .catch(function (err) { alert(err.message); });
+      });
+
+      document.querySelectorAll(".cat-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          currentCategory = b.dataset.cat;
+          document.querySelectorAll(".cat-btn").forEach(function (x) { x.className = "cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border"; });
+          b.className = "cat-btn bg-blue-600 text-white py-1.5 rounded-xl text-[11px] font-semibold";
           renderWorkers();
         });
       });
 
-      document.querySelectorAll(".nav-btn").forEach(function (btn) {
-        btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
+      document.querySelectorAll(".nav-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          const tab = b.dataset.tab;
+          document.getElementById("view-home").classList.toggle("hidden", tab !== "home");
+          document.getElementById("view-bookings").classList.toggle("hidden", tab !== "bookings");
+        });
       });
 
       document.getElementById("search-input").addEventListener("input", renderWorkers);
       document.getElementById("urgent-toggle").addEventListener("change", renderWorkers);
-
-      document.getElementById("worker-list").addEventListener("click", function (e) {
-        const btn = e.target.closest(".book-worker-btn");
-        if (!btn) return;
-        selectedWorker = workers.find(function (w) { return w.id === Number(btn.dataset.bookId); });
-        selectedQty = 1;
-        document.getElementById("bm-title").textContent = selectedWorker.name + " (" + selectedWorker.role + ")";
-        document.getElementById("bm-photo").value = "";
-        updateBookModal();
-        document.getElementById("book-modal").classList.remove("hidden");
-      });
-
-      document.getElementById("qty-minus").addEventListener("click", function () {
-        selectedQty = Math.max(1, selectedQty - 1);
-        updateBookModal();
-      });
-      document.getElementById("qty-plus").addEventListener("click", function () {
-        selectedQty = Math.min(10, selectedQty + 1);
-        updateBookModal();
-      });
-      document.getElementById("btn-book-cancel").addEventListener("click", function () {
-        document.getElementById("book-modal").classList.add("hidden");
-      });
-
-      document.getElementById("btn-book-confirm").addEventListener("click", function () {
-        const totalFee = selectedQty * getUnitFee();
-        if (walletBalance < totalFee) {
-          alert("Wallet mein ₹" + totalFee + " nahi hain. Pehle recharge karein.");
-          return;
-        }
-        walletBalance -= totalFee;
-        const otp = Math.floor(1000 + Math.random() * 9000);
-        bookings.unshift({
-          id: Date.now(),
-          name: selectedWorker.name,
-          role: selectedWorker.role,
-          qty: selectedQty,
-          fee: totalFee,
-          phone: selectedWorker.phone,
-          otp: otp,
-          cancelled: false
-        });
-        saveState();
-        renderBookings();
-        renderAdmin();
-        document.getElementById("book-modal").classList.add("hidden");
-        document.getElementById("sm-text").textContent = selectedQty + " " + selectedWorker.role + " book ho gaye. ₹" + totalFee + " cut hue.";
-        document.getElementById("sm-phone").textContent = selectedWorker.phone;
-        document.getElementById("sm-otp").textContent = otp;
-        document.getElementById("success-modal").classList.remove("hidden");
-      });
-
-      document.getElementById("bookings-list").addEventListener("click", function (e) {
-        const btn = e.target.closest(".cancel-booking-btn");
-        if (!btn) return;
-        const b = bookings.find(function (x) { return x.id === Number(btn.dataset.cancelId); });
-        if (!b || b.cancelled) return;
-        b.cancelled = true;
-        walletBalance += b.fee;
-        saveState();
-        renderBookings();
-        renderAdmin();
-      });
-
-      document.getElementById("admin-workers-list").addEventListener("click", function (e) {
-        const btn = e.target.closest(".toggle-block-btn");
-        if (!btn) return;
-        const w = workers.find(function (x) { return x.id === Number(btn.dataset.toggleId); });
-        if (!w) return;
-        w.blocked = !w.blocked;
-        saveState();
-        renderAdmin();
-        renderWorkers();
-      });
-
-      document.getElementById("btn-register-worker").addEventListener("click", function () {
-        const name = document.getElementById("w-name").value.trim();
-        const role = document.getElementById("w-role").value;
-        const phone = document.getElementById("w-phone").value.trim();
-        const rate = document.getElementById("w-rate").value.trim() || "₹300 visit";
-        if (!name || !phone) { alert("Naam aur phone bharein."); return; }
-        workers.unshift({ id: Date.now(), name: name, role: role, rate: rate, rating: "5.0", dist: "0.3 km", phone: phone, verified: true, featured: false, blocked: false });
-        document.getElementById("w-name").value = "";
-        document.getElementById("w-phone").value = "";
-        document.getElementById("w-rate").value = "";
-        saveState();
-        renderWorkers();
-        renderAdmin();
-        switchTab("home");
-      });
-
-      document.getElementById("duty-toggle").addEventListener("change", function (e) {
-        const txt = document.getElementById("duty-status-text");
-        txt.textContent = e.target.checked ? "Online" : "Offline";
-        txt.className = e.target.checked ? "text-[11px] font-semibold text-green-600" : "text-[11px] font-semibold text-red-500";
-      });
-
-      document.getElementById("btn-refer").addEventListener("click", function () {
-        walletBalance += 10;
-        saveState();
-      });
-
-      document.getElementById("btn-recharge-open").addEventListener("click", function () {
-        updateUpiLink();
-        document.getElementById("recharge-modal").classList.remove("hidden");
-      });
-      document.getElementById("btn-recharge-close").addEventListener("click", function () {
-        document.getElementById("recharge-modal").classList.add("hidden");
-      });
-
-      document.querySelectorAll(".upi-amt").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          upiAmount = Number(btn.dataset.amt);
-          document.querySelectorAll(".upi-amt").forEach(function (b) {
-            b.className = "upi-amt bg-blue-50 border border-blue-200 py-1.5 rounded-lg font-bold text-xs text-blue-700";
-          });
-          btn.className = "upi-amt bg-blue-600 border border-blue-600 py-1.5 rounded-lg font-bold text-xs text-white";
-          updateUpiLink();
-        });
-      });
-
-      document.getElementById("btn-copy-upi").addEventListener("click", function () {
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(OWNER_UPI).catch(function () {});
-        }
-        alert("UPI ID copied: " + OWNER_UPI);
+      document.getElementById("btn-recharge-open").addEventListener("click", function () { updateUpiLink(); document.getElementById("recharge-modal").classList.remove("hidden"); });
+      document.getElementById("btn-recharge-close").addEventListener("click", function () { document.getElementById("recharge-modal").classList.add("hidden"); });
+      document.getElementById("btn-rate-open").addEventListener("click", function () { document.getElementById("rate-modal").classList.remove("hidden"); });
+      document.getElementById("btn-rate-close").addEventListener("click", function () { document.getElementById("rate-modal").classList.add("hidden"); });
+      document.querySelectorAll(".upi-amt").forEach(function (b) {
+        b.addEventListener("click", function () { upiAmount = Number(b.dataset.amt); updateUpiLink(); });
       });
 
       document.getElementById("btn-submit-utr").addEventListener("click", function () {
         const utr = document.getElementById("upi-utr").value.trim();
-        if (utr.length < 6) { alert("Sahi UTR number daalein."); return; }
-        upiRequests.unshift({ id: Date.now(), amount: upiAmount, utr: utr, status: "pending" });
-        document.getElementById("upi-utr").value = "";
-        document.getElementById("recharge-modal").classList.add("hidden");
-        saveState();
-        renderUpiRequests();
-        alert("Request bhej di gayi! Admin approval ke baad ₹" + upiAmount + " wallet mein jud jayenge.");
-      });
-
-      document.getElementById("admin-upi-list").addEventListener("click", function (e) {
-        const appBtn = e.target.closest(".approve-upi-btn");
-        if (appBtn) {
-          const req = upiRequests.find(function (x) { return x.id === Number(appBtn.dataset.approveId); });
-          if (req && req.status === "pending") {
-            req.status = "approved";
-            walletBalance += req.amount;
-            saveState();
-            renderUpiRequests();
-          }
-          return;
-        }
-        const rejBtn = e.target.closest(".reject-upi-btn");
-        if (rejBtn) {
-          const req = upiRequests.find(function (x) { return x.id === Number(rejBtn.dataset.rejectId); });
-          if (req && req.status === "pending") {
-            req.status = "rejected";
-            saveState();
-            renderUpiRequests();
-          }
-        }
-      });
-
-      document.getElementById("btn-rate-open").addEventListener("click", function () { document.getElementById("rate-modal").classList.remove("hidden"); });
-      document.getElementById("btn-rate-close").addEventListener("click", function () { document.getElementById("rate-modal").classList.add("hidden"); });
-      document.getElementById("btn-success-close").addEventListener("click", function () { document.getElementById("success-modal").classList.add("hidden"); });
-
-      document.querySelectorAll(".shop-call").forEach(function (btn) {
-        btn.addEventListener("click", function () { window.location.href = "tel:" + btn.dataset.phone; });
-      });
-
-      document.getElementById("btn-voice").addEventListener("click", function () {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { alert("Voice search supported nahi hai."); return; }
-        const r = new SR();
-        r.lang = "hi-IN";
-        r.onresult = function (e) {
-          document.getElementById("search-input").value = e.results[0][0].transcript;
-          renderWorkers();
-        };
-        r.start();
-      });
-
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", function () {
-          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        if (!currentUser || utr.length < 6) { alert("Sahi UTR daalein."); return; }
+        db.collection("upiRequests").add({
+          uid: currentUser.uid,
+          phone: currentUser.phoneNumber,
+          amount: upiAmount,
+          utr: utr,
+          status: "pending",
+          createdAt: Date.now()
+        }).then(function () {
+          document.getElementById("upi-utr").value = "";
+          document.getElementById("recharge-modal").classList.add("hidden");
+          alert("UTR request bhej di gayi.");
         });
-      }
-
-      document.getElementById("wallet-balance").textContent = walletBalance;
-      updateUpiLink();
-      renderWorkers();
-      renderBookings();
-      renderAdmin();
+      });
     })();
   </script>
 </body>
