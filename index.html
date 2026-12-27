@@ -258,7 +258,7 @@
 
   <script>
     (function () {
-      const OWNER_UPI = "YOUR_UPI_ID@paytm"; // <-- Yahan apni asli UPI ID daalein
+      const OWNER_UPI = "priyanshukushwaha012345-6@okicici; // <-- Yahan apni asli UPI ID daalein
 
       const defaultWorkers = [
         { id: 1, name: "Ramesh Kumar", role: "Electrician", rate: "₹200 visit", rating: "4.8", dist: "0.8 km", phone: "+919876543210", verified: true, featured: true, blocked: false },
@@ -352,4 +352,280 @@
                 "</div>" +
                 '<span class="' + (b.cancelled ? "bg-gray-100 text-gray-500" : "bg-red-50 text-red-600") + ' text-[10px] font-bold px-2 py-1 rounded-lg">' +
                   (b.cancelled ? "Refunded" : "-₹" + b.fee) +
-                "</span>"
+                 "</span>" +
+              "</div>" +
+              (b.cancelled ? "" : '<button data-cancel-id="' + b.id + '" class="cancel-booking-btn w-full bg-red-50 text-red-600 py-1 rounded-lg text-[10px] font-bold">Cancel & Refund</button>') +
+            "</div>"
+          );
+        }).join("");
+      }
+
+      function renderUpiRequests() {
+        const box = document.getElementById("admin-upi-list");
+        const pending = upiRequests.filter(function (r) { return r.status === "pending"; });
+        if (!pending.length) {
+          box.textContent = "Koi pending request nahi.";
+          return;
+        }
+        box.innerHTML = pending.map(function (r) {
+          return (
+            '<div class="flex justify-between items-center bg-amber-50 p-2 rounded-lg border border-amber-200 gap-2">' +
+              '<div class="truncate"><b>₹' + r.amount + "</b> • UTR: " + r.utr + "</div>" +
+              '<div class="flex gap-1">' +
+                '<button data-approve-id="' + r.id + '" class="approve-upi-btn bg-green-600 text-white px-2 py-0.5 rounded text-[10px] font-bold">Approve</button>' +
+                '<button data-reject-id="' + r.id + '" class="reject-upi-btn bg-red-500 text-white px-2 py-0.5 rounded text-[10px] font-bold">X</button>' +
+              "</div>" +
+            "</div>"
+          );
+        }).join("");
+      }
+
+      function renderAdmin() {
+        const active = bookings.filter(function (b) { return !b.cancelled; });
+        document.getElementById("admin-earnings").textContent = active.reduce(function (s, b) { return s + b.fee; }, 0);
+        document.getElementById("admin-bookings").textContent = active.length;
+        document.getElementById("admin-workers-list").innerHTML = workers.map(function (w) {
+          return (
+            '<div class="flex justify-between items-center text-[11px] bg-gray-50 p-2 rounded-lg border">' +
+              '<span class="' + (w.blocked ? "line-through text-gray-400" : "font-semibold text-gray-800") + '">' + w.name + " (" + w.role + ")</span>" +
+              '<button data-toggle-id="' + w.id + '" class="toggle-block-btn ' + (w.blocked ? "bg-green-600" : "bg-red-500") + ' text-white px-2 py-0.5 rounded text-[10px] font-bold">' +
+                (w.blocked ? "Unblock" : "Block") +
+              "</button>" +
+            "</div>"
+          );
+        }).join("");
+        renderUpiRequests();
+      }
+
+      function updateUpiLink() {
+        document.getElementById("owner-upi-id").textContent = OWNER_UPI;
+        document.getElementById("upi-selected-amt").textContent = "₹" + upiAmount;
+        document.getElementById("upi-pay-link").href =
+          "upi://pay?pa=" + encodeURIComponent(OWNER_UPI) +
+          "&pn=ApnaMistri&am=" + upiAmount + "&cu=INR&tn=WalletRecharge";
+      }
+
+      function switchTab(tab) {
+        ["home", "bookings", "worker", "admin"].forEach(function (t) {
+          document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+          document.getElementById("tab-" + t).className = t === tab
+            ? "nav-btn text-blue-600 flex flex-col items-center"
+            : "nav-btn text-gray-400 flex flex-col items-center";
+        });
+        if (tab === "admin") renderAdmin();
+      }
+
+      document.querySelectorAll(".cat-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          currentCategory = btn.dataset.cat;
+          document.querySelectorAll(".cat-btn").forEach(function (b) {
+            b.className = "cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border";
+          });
+          btn.className = "cat-btn bg-blue-600 text-white py-1.5 rounded-xl text-[11px] font-semibold";
+          renderWorkers();
+        });
+      });
+
+      document.querySelectorAll(".nav-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
+      });
+
+      document.getElementById("search-input").addEventListener("input", renderWorkers);
+      document.getElementById("urgent-toggle").addEventListener("change", renderWorkers);
+
+      document.getElementById("worker-list").addEventListener("click", function (e) {
+        const btn = e.target.closest(".book-worker-btn");
+        if (!btn) return;
+        selectedWorker = workers.find(function (w) { return w.id === Number(btn.dataset.bookId); });
+        selectedQty = 1;
+        document.getElementById("bm-title").textContent = selectedWorker.name + " (" + selectedWorker.role + ")";
+        document.getElementById("bm-photo").value = "";
+        updateBookModal();
+        document.getElementById("book-modal").classList.remove("hidden");
+      });
+
+      document.getElementById("qty-minus").addEventListener("click", function () {
+        selectedQty = Math.max(1, selectedQty - 1);
+        updateBookModal();
+      });
+      document.getElementById("qty-plus").addEventListener("click", function () {
+        selectedQty = Math.min(10, selectedQty + 1);
+        updateBookModal();
+      });
+      document.getElementById("btn-book-cancel").addEventListener("click", function () {
+        document.getElementById("book-modal").classList.add("hidden");
+      });
+
+      document.getElementById("btn-book-confirm").addEventListener("click", function () {
+        const totalFee = selectedQty * getUnitFee();
+        if (walletBalance < totalFee) {
+          alert("Wallet mein ₹" + totalFee + " nahi hain. Pehle recharge karein.");
+          return;
+        }
+        walletBalance -= totalFee;
+        const otp = Math.floor(1000 + Math.random() * 9000);
+        bookings.unshift({
+          id: Date.now(),
+          name: selectedWorker.name,
+          role: selectedWorker.role,
+          qty: selectedQty,
+          fee: totalFee,
+          phone: selectedWorker.phone,
+          otp: otp,
+          cancelled: false
+        });
+        saveState();
+        renderBookings();
+        renderAdmin();
+        document.getElementById("book-modal").classList.add("hidden");
+        document.getElementById("sm-text").textContent = selectedQty + " " + selectedWorker.role + " book ho gaye. ₹" + totalFee + " cut hue.";
+        document.getElementById("sm-phone").textContent = selectedWorker.phone;
+        document.getElementById("sm-otp").textContent = otp;
+        document.getElementById("success-modal").classList.remove("hidden");
+      });
+
+      document.getElementById("bookings-list").addEventListener("click", function (e) {
+        const btn = e.target.closest(".cancel-booking-btn");
+        if (!btn) return;
+        const b = bookings.find(function (x) { return x.id === Number(btn.dataset.cancelId); });
+        if (!b || b.cancelled) return;
+        b.cancelled = true;
+        walletBalance += b.fee;
+        saveState();
+        renderBookings();
+        renderAdmin();
+      });
+
+      document.getElementById("admin-workers-list").addEventListener("click", function (e) {
+        const btn = e.target.closest(".toggle-block-btn");
+        if (!btn) return;
+        const w = workers.find(function (x) { return x.id === Number(btn.dataset.toggleId); });
+        if (!w) return;
+        w.blocked = !w.blocked;
+        saveState();
+        renderAdmin();
+        renderWorkers();
+      });
+
+      document.getElementById("btn-register-worker").addEventListener("click", function () {
+        const name = document.getElementById("w-name").value.trim();
+        const role = document.getElementById("w-role").value;
+        const phone = document.getElementById("w-phone").value.trim();
+        const rate = document.getElementById("w-rate").value.trim() || "₹300 visit";
+        if (!name || !phone) { alert("Naam aur phone bharein."); return; }
+        workers.unshift({ id: Date.now(), name: name, role: role, rate: rate, rating: "5.0", dist: "0.3 km", phone: phone, verified: true, featured: false, blocked: false });
+        document.getElementById("w-name").value = "";
+        document.getElementById("w-phone").value = "";
+        document.getElementById("w-rate").value = "";
+        saveState();
+        renderWorkers();
+        renderAdmin();
+        switchTab("home");
+      });
+
+      document.getElementById("duty-toggle").addEventListener("change", function (e) {
+        const txt = document.getElementById("duty-status-text");
+        txt.textContent = e.target.checked ? "Online" : "Offline";
+        txt.className = e.target.checked ? "text-[11px] font-semibold text-green-600" : "text-[11px] font-semibold text-red-500";
+      });
+
+      document.getElementById("btn-refer").addEventListener("click", function () {
+        walletBalance += 10;
+        saveState();
+      });
+
+      document.getElementById("btn-recharge-open").addEventListener("click", function () {
+        updateUpiLink();
+        document.getElementById("recharge-modal").classList.remove("hidden");
+      });
+      document.getElementById("btn-recharge-close").addEventListener("click", function () {
+        document.getElementById("recharge-modal").classList.add("hidden");
+      });
+
+      document.querySelectorAll(".upi-amt").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          upiAmount = Number(btn.dataset.amt);
+          document.querySelectorAll(".upi-amt").forEach(function (b) {
+            b.className = "upi-amt bg-blue-50 border border-blue-200 py-1.5 rounded-lg font-bold text-xs text-blue-700";
+          });
+          btn.className = "upi-amt bg-blue-600 border border-blue-600 py-1.5 rounded-lg font-bold text-xs text-white";
+          updateUpiLink();
+        });
+      });
+
+      document.getElementById("btn-copy-upi").addEventListener("click", function () {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(OWNER_UPI).catch(function () {});
+        }
+        alert("UPI ID copied: " + OWNER_UPI);
+      });
+
+      document.getElementById("btn-submit-utr").addEventListener("click", function () {
+        const utr = document.getElementById("upi-utr").value.trim();
+        if (utr.length < 6) { alert("Sahi UTR number daalein."); return; }
+        upiRequests.unshift({ id: Date.now(), amount: upiAmount, utr: utr, status: "pending" });
+        document.getElementById("upi-utr").value = "";
+        document.getElementById("recharge-modal").classList.add("hidden");
+        saveState();
+        renderUpiRequests();
+        alert("Request bhej di gayi! Admin approval ke baad ₹" + upiAmount + " wallet mein jud jayenge.");
+      });
+
+      document.getElementById("admin-upi-list").addEventListener("click", function (e) {
+        const appBtn = e.target.closest(".approve-upi-btn");
+        if (appBtn) {
+          const req = upiRequests.find(function (x) { return x.id === Number(appBtn.dataset.approveId); });
+          if (req && req.status === "pending") {
+            req.status = "approved";
+            walletBalance += req.amount;
+            saveState();
+            renderUpiRequests();
+          }
+          return;
+        }
+        const rejBtn = e.target.closest(".reject-upi-btn");
+        if (rejBtn) {
+          const req = upiRequests.find(function (x) { return x.id === Number(rejBtn.dataset.rejectId); });
+          if (req && req.status === "pending") {
+            req.status = "rejected";
+            saveState();
+            renderUpiRequests();
+          }
+        }
+      });
+
+      document.getElementById("btn-rate-open").addEventListener("click", function () { document.getElementById("rate-modal").classList.remove("hidden"); });
+      document.getElementById("btn-rate-close").addEventListener("click", function () { document.getElementById("rate-modal").classList.add("hidden"); });
+      document.getElementById("btn-success-close").addEventListener("click", function () { document.getElementById("success-modal").classList.add("hidden"); });
+
+      document.querySelectorAll(".shop-call").forEach(function (btn) {
+        btn.addEventListener("click", function () { window.location.href = "tel:" + btn.dataset.phone; });
+      });
+
+      document.getElementById("btn-voice").addEventListener("click", function () {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { alert("Voice search supported nahi hai."); return; }
+        const r = new SR();
+        r.lang = "hi-IN";
+        r.onresult = function (e) {
+          document.getElementById("search-input").value = e.results[0][0].transcript;
+          renderWorkers();
+        };
+        r.start();
+      });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        });
+      }
+
+      document.getElementById("wallet-balance").textContent = walletBalance;
+      updateUpiLink();
+      renderWorkers();
+      renderBookings();
+      renderAdmin();
+    })();
+  </script>
+</body>
+</html>
