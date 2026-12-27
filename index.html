@@ -212,7 +212,15 @@
 
   </div>
 
-  <script>
+<script>
+  window.addEventListener("error", (e) => {
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      `<div style="background:#fee2e2;color:#991b1b;padding:8px;font-size:12px;">JS Error: ${e.message}</div>`
+    );
+  });
+  
+  
     (function () {
       let walletBalance = 50;
       let currentCategory = "All";
