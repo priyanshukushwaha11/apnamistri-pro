@@ -122,6 +122,10 @@
       firebase.initializeApp(firebaseConfig);
       const auth = firebase.auth();
       const db = firebase.firestore();
+      auth.getRedirectResult().catch(function (e) {
+  if (e && e.message) alert("Login error: " + e.message);
+});
+      
 
       let currentUser = null;
       let walletBalance = 0;
@@ -152,9 +156,10 @@
       }
 
       document.getElementById("btn-google-login").addEventListener("click", function () {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        auth.signInWithPopup(provider).catch(function (e) { alert(e.message); });
-      });
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithRedirect(provider).catch(function (e) { alert(e.message); });
+});
+
 
       document.getElementById("btn-logout").addEventListener("click", function () { auth.signOut(); });
 
