@@ -2,51 +2,70 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ApnaMistri Admin</title>
+  <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
-<body class="bg-gray-100 min-h-screen flex justify-center p-3">
-  <div class="w-full max-w-md space-y-3">
-    <div class="bg-slate-900 text-white p-4 rounded-2xl">
-      <h1 class="text-base font-extrabold">ApnaMistri Admin</h1>
-      <p class="text-[11px] text-slate-300">Cloud Live Panel</p>
-    </div>
+<body class="bg-slate-100 font-sans text-slate-800 flex justify-center">
+  <div class="w-full max-w-md min-h-screen bg-slate-50 flex flex-col shadow-xl">
 
-    <div id="lock-box" class="bg-white p-4 rounded-2xl border space-y-2">
-      <input id="pin-input" type="password" inputmode="numeric" placeholder="Admin PIN" class="w-full px-3 py-2 text-xs border rounded-xl" />
-      <button id="btn-unlock" class="w-full bg-slate-900 text-white py-2 rounded-xl text-xs font-bold">Unlock</button>
-    </div>
+    <header class="bg-slate-900 text-white px-4 py-3.5 rounded-b-3xl shadow-md flex justify-between items-center">
+      <div>
+        <h1 class="text-base font-extrabold">ApnaMistri Admin</h1>
+        <p id="admin-status" class="text-[11px] text-slate-300">Locked</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <a href="./index.html" class="bg-white/15 border border-white/25 text-xs font-bold px-2.5 py-1 rounded-full">App</a>
+        <a href="./worker.html" class="bg-white/15 border border-white/25 text-xs font-bold px-2.5 py-1 rounded-full">Worker</a>
+        <button id="btn-logout" class="hidden bg-rose-500/90 text-[10px] font-bold px-2 py-1 rounded-full">Out</button>
+      </div>
+    </header>
 
-    <div id="panel-box" class="hidden space-y-3">
-      <div class="grid grid-cols-2 gap-2">
-        <div class="bg-white p-3 rounded-2xl border">
-          <p class="text-[10px] text-gray-500">Total Commission</p>
-          <p class="text-lg font-extrabold text-green-600">₹<span id="admin-earnings">0</span></p>
+    <main class="flex-1 p-3 space-y-3 overflow-y-auto">
+      <section id="admin-auth" class="bg-white p-4 rounded-2xl border shadow-sm text-center space-y-2.5">
+        <h2 class="text-sm font-bold">Admin Unlock</h2>
+        <button id="btn-google" class="w-full bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold">Continue with Google</button>
+        <input id="admin-pin" type="password" placeholder="Admin PIN (1234)" class="w-full border rounded-xl px-3 py-2 text-xs text-center" />
+        <button id="btn-unlock" class="w-full bg-slate-900 text-white py-2.5 rounded-xl text-xs font-bold">Unlock Panel</button>
+      </section>
+
+      <section id="admin-panel" class="hidden space-y-3">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-white border rounded-2xl p-3 shadow-sm">
+            <div class="text-[10px] text-slate-500">Verified Workers</div>
+            <div id="stat-verified" class="text-lg font-extrabold text-emerald-700">0</div>
+            <div id="stat-pending-w" class="text-[10px] text-amber-700">0 pending</div>
+          </div>
+          <div class="bg-white border rounded-2xl p-3 shadow-sm">
+            <div class="text-[10px] text-slate-500">Booking Fees</div>
+            <div id="stat-fees" class="text-lg font-extrabold text-blue-700">₹0</div>
+            <div id="stat-pending-r" class="text-[10px] text-rose-700">0 pending UTR</div>
+          </div>
         </div>
-        <div class="bg-white p-3 rounded-2xl border">
-          <p class="text-[10px] text-gray-500">Bookings</p>
-          <p class="text-lg font-extrabold text-blue-600"><span id="admin-bookings">0</span></p>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="tab-workers" class="bg-slate-900 text-white py-2 rounded-xl text-xs font-bold">Workers</button>
+          <button id="tab-recharges" class="bg-white border text-slate-700 py-2 rounded-xl text-xs font-bold">Recharges</button>
+          <button id="tab-history" class="bg-white border text-slate-700 py-2 rounded-xl text-xs font-bold">History</button>
         </div>
-      </div>
 
-      <div class="bg-white p-3 rounded-2xl border space-y-2">
-        <p class="text-xs font-bold">Pending UPI Recharges</p>
-        <div id="admin-upi-list" class="space-y-2 text-[11px] text-gray-500">Koi pending request nahi.</div>
-      </div>
-
-      <div class="bg-white p-3 rounded-2xl border space-y-2">
-        <p class="text-xs font-bold">Workers (Verify / Block)</p>
-        <div id="admin-workers-list" class="space-y-2"></div>
-      </div>
-    </div>
+        <div id="workers-box" class="space-y-2.5"></div>
+        <div id="recharges-box" class="hidden space-y-2.5"></div>
+        <div id="history-box" class="hidden space-y-2.5"></div>
+      </section>
+    </main>
   </div>
 
   <script>
     (function () {
-      const ADMIN_PIN = "1106";
+      const ADMIN_PIN = "1234";
+      const ALLOWED_ADMINS = []; // Optional: ["yourgmail@gmail.com"]
+
       const firebaseConfig = {
   apiKey: "AIzaSyAljz1kfkWq_B1VXk0JIADT2d2mmRV8V-o",
   authDomain: "apnamistri-1517a.firebaseapp.com",
@@ -56,77 +75,190 @@
   appId: "1:612523705561:web:8868ac2e2d168ea9bf6ac8"
 };
       firebase.initializeApp(firebaseConfig);
+      const auth = firebase.auth();
       const db = firebase.firestore();
 
-      function startListeners() {
-        db.collection("bookings").onSnapshot(function (snap) {
-          let total = 0;
-          snap.forEach(function (d) { total += Number(d.data().fee || 0); });
-          document.getElementById("admin-earnings").textContent = total;
-          document.getElementById("admin-bookings").textContent = snap.size;
-        });
+      let unlocked = false;
+      let unsubs = [];
+      let workerDocs = [];
+      let rechargeDocs = [];
+      let bookingDocs = [];
 
-        db.collection("upiRequests").where("status", "==", "pending").onSnapshot(function (snap) {
-          document.getElementById("admin-upi-list").innerHTML = snap.size
-            ? snap.docs.map(function (d) {
-                const r = d.data();
-                return '<div class="flex justify-between items-center bg-amber-50 p-2 rounded-lg border border-amber-200">' +
-                  '<span><b>₹' + r.amount + '</b> • UTR: ' + r.utr + '</span>' +
-                  '<div class="flex gap-1">' +
-                    '<button data-approve="' + d.id + '" data-uid="' + r.uid + '" data-amt="' + r.amount + '" class="approve-upi bg-green-600 text-white px-2 py-0.5 rounded text-[10px] font-bold">Approve</button>' +
-                    '<button data-reject="' + d.id + '" class="reject-upi bg-red-500 text-white px-2 py-0.5 rounded text-[10px] font-bold">X</button>' +
-                  '</div></div>';
-              }).join("")
-            : "Koi pending request nahi.";
-        });
-
-        db.collection("workers").orderBy("createdAt", "desc").onSnapshot(function (snap) {
-          document.getElementById("admin-workers-list").innerHTML = snap.size
-            ? snap.docs.map(function (d) {
-                const w = d.data();
-                return '<div class="flex justify-between items-center bg-gray-50 p-2 rounded-lg border text-[11px]">' +
-                  '<div><b>' + w.name + '</b> (' + w.role + ') • ' + (w.verified ? 'Verified' : 'Pending') + '</div>' +
-                  '<div class="flex gap-1">' +
-                    '<button data-verify="' + d.id + '" data-val="' + (!w.verified) + '" class="verify-w bg-blue-600 text-white px-2 py-0.5 rounded text-[10px] font-bold">' + (w.verified ? 'Unverify' : 'Verify') + '</button>' +
-                    '<button data-block="' + d.id + '" data-val="' + (!w.blocked) + '" class="block-w ' + (w.blocked ? 'bg-green-600' : 'bg-red-500') + ' text-white px-2 py-0.5 rounded text-[10px] font-bold">' + (w.blocked ? 'Unblock' : 'Block') + '</button>' +
-                  '</div></div>';
-              }).join("")
-            : '<p class="text-[11px] text-gray-400">Koi worker nahi.</p>';
+      function setTab(active) {
+        ["workers", "recharges", "history"].forEach(function (t) {
+          document.getElementById(t + "-box").classList.toggle("hidden", t !== active);
+          document.getElementById("tab-" + t).className = t === active
+            ? "bg-slate-900 text-white py-2 rounded-xl text-xs font-bold"
+            : "bg-white border text-slate-700 py-2 rounded-xl text-xs font-bold";
         });
       }
 
-      document.getElementById("btn-unlock").addEventListener("click", function () {
-        if (document.getElementById("pin-input").value !== ADMIN_PIN) { alert("Galat PIN."); return; }
-        document.getElementById("lock-box").classList.add("hidden");
-        document.getElementById("panel-box").classList.remove("hidden");
-        startListeners();
-      });
+      document.getElementById("tab-workers").onclick = function () { setTab("workers"); };
+      document.getElementById("tab-recharges").onclick = function () { setTab("recharges"); };
+      document.getElementById("tab-history").onclick = function () { setTab("history"); };
 
-      document.getElementById("admin-upi-list").addEventListener("click", function (e) {
-        const app = e.target.closest(".approve-upi");
-        const rej = e.target.closest(".reject-upi");
-        if (app) {
-          const reqRef = db.collection("upiRequests").doc(app.dataset.approve);
-          const userRef = db.collection("users").doc(app.dataset.uid);
-          const amt = Number(app.dataset.amt);
-          db.runTransaction(function (tx) {
-            return tx.get(reqRef).then(function (doc) {
-              if (!doc.exists || doc.data().status !== "pending") return;
-              tx.update(reqRef, { status: "approved" });
-              tx.set(userRef, { wallet: firebase.firestore.FieldValue.increment(amt) }, { merge: true });
+      document.getElementById("btn-google").onclick = function () {
+        auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function (e) { alert(e.message); });
+      };
+      document.getElementById("btn-unlock").onclick = function () {
+        const u = auth.currentUser;
+        if (!u) return alert("Pehle Google se login karein.");
+        if (ALLOWED_ADMINS.length && !ALLOWED_ADMINS.includes((u.email || "").toLowerCase())) {
+          return alert("Yeh Google account admin allowlist mein nahi hai.");
+        }
+        if (document.getElementById("admin-pin").value.trim() !== ADMIN_PIN) return alert("Galat PIN.");
+        unlocked = true;
+        syncUI();
+      };
+      document.getElementById("btn-logout").onclick = function () { unlocked = false; auth.signOut(); };
+      auth.onAuthStateChanged(function (u) { if (!u) unlocked = false; syncUI(); });
+
+      function renderStats() {
+        const verifiedCount = workerDocs.filter(function (w) { return w.verified && !w.blocked; }).length;
+        const pendingW = workerDocs.filter(function (w) { return !w.verified && !w.blocked && w.approvalStatus !== "declined"; }).length;
+        const pendingR = rechargeDocs.filter(function (r) { return (r.status || "pending") === "pending"; }).length;
+        const feesSum = bookingDocs.reduce(function (acc, b) { return acc + Number(b.fee || 0); }, 0);
+
+        document.getElementById("stat-verified").textContent = String(verifiedCount);
+        document.getElementById("stat-pending-w").textContent = pendingW + " pending";
+        document.getElementById("stat-fees").textContent = "₹" + feesSum;
+        document.getElementById("stat-pending-r").textContent = pendingR + " pending UTR";
+      }
+
+      function renderHistory() {
+        const box = document.getElementById("history-box");
+        const rItems = rechargeDocs.map(function (r) {
+          return {
+            createdAt: r.createdAt || 0,
+            title: "Recharge • " + (r.utr || r.id),
+            sub: (r.userEmail || r.uid || "") + " (" + (r.status || "pending") + ")",
+            positive: r.status === "approved",
+            amountText: (r.status === "approved" ? "+" : "") + "₹" + (r.amount || 0)
+          };
+        });
+        const bItems = bookingDocs.map(function (b) {
+          return {
+            createdAt: b.createdAt || 0,
+            title: "Booking (" + (b.mode || "normal") + ") • " + (b.workerName || ""),
+            sub: (b.customerEmail || b.customerId || "") + " • " + (b.status || "booked"),
+            positive: false,
+            amountText: "-₹" + (b.fee || 0)
+          };
+        });
+
+        const all = rItems.concat(bItems).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+        if (!all.length) {
+          box.innerHTML = '<div class="bg-white border rounded-2xl p-4 text-xs text-slate-500">Koi transaction nahi.</div>';
+          return;
+        }
+        box.innerHTML = all.map(function (tx) {
+          return '<div class="bg-white border rounded-2xl p-3 flex justify-between items-center text-xs">' +
+            '<div><div class="font-bold">' + tx.title + '</div><div class="text-[11px] text-slate-500">' + tx.sub + '</div></div>' +
+            '<div class="font-extrabold ' + (tx.positive ? "text-emerald-700" : "text-rose-700") + '">' + tx.amountText + '</div>' +
+            '</div>';
+        }).join("");
+      }
+
+      function syncUI() {
+        unsubs.forEach(function (fn) { fn(); });
+        unsubs = [];
+
+        const user = auth.currentUser;
+        const open = !!(user && unlocked);
+        document.getElementById("admin-auth").classList.toggle("hidden", open);
+        document.getElementById("admin-panel").classList.toggle("hidden", !open);
+        document.getElementById("btn-logout").classList.toggle("hidden", !user);
+        document.getElementById("admin-status").textContent = open ? ("Unlocked • " + (user.email || "")) : "Locked";
+        if (!open) return;
+
+        unsubs.push(db.collection("workers").onSnapshot(function (snap) {
+          workerDocs = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          renderStats();
+
+          const box = document.getElementById("workers-box");
+          if (!workerDocs.length) {
+            box.innerHTML = '<div class="bg-white border rounded-2xl p-4 text-xs text-slate-500">Koi worker nahi.</div>';
+            return;
+          }
+          box.innerHTML = workerDocs.map(function (w) {
+            const status = w.blocked ? "Blocked" : w.approvalStatus === "declined" ? "Declined" : w.verified ? "Verified" : "Pending";
+            const avail = w.isAvailable !== false ? "Online" : "Offline";
+            return '<div class="bg-white border rounded-2xl p-3 space-y-2 shadow-sm">' +
+              '<div class="flex justify-between items-start">' +
+                '<div><div class="text-sm font-bold">' + (w.name || "Unnamed") + '</div>' +
+                '<div class="text-[11px] text-slate-500">' + (w.role || "-") + ' • ₹' + (w.rate || "-") + ' • ' + avail + '</div>' +
+                '<div class="text-[10px] text-slate-400">' + (w.email || "") + '</div></div>' +
+                '<span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100">' + status + '</span>' +
+              '</div>' +
+              '<div class="grid grid-cols-3 gap-1.5">' +
+                '<button onclick="workerAction(\'' + w.id + '\',{verified:true,blocked:false,approvalStatus:\'approved\'})" class="bg-green-600 text-white py-1.5 rounded-xl text-xs font-bold">Verify</button>' +
+                '<button onclick="workerAction(\'' + w.id + '\',{verified:false,approvalStatus:\'declined\'})" class="bg-amber-500 text-white py-1.5 rounded-xl text-xs font-bold">Decline</button>' +
+                '<button onclick="workerAction(\'' + w.id + '\',{blocked:!(' + !!w.blocked + '),verified:false})" class="bg-red-600 text-white py-1.5 rounded-xl text-xs font-bold">' + (w.blocked ? "Unblock" : "Block") + '</button>' +
+              '</div></div>';
+          }).join("");
+        }));
+
+        unsubs.push(db.collection("recharge_requests").onSnapshot(function (snap) {
+          rechargeDocs = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          renderStats();
+          renderHistory();
+
+          const box = document.getElementById("recharges-box");
+          if (!rechargeDocs.length) {
+            box.innerHTML = '<div class="bg-white border rounded-2xl p-4 text-xs text-slate-500">Koi recharge request nahi.</div>';
+            return;
+          }
+          box.innerHTML = rechargeDocs.map(function (r) {
+            const st = r.status || "pending";
+            return '<div class="bg-white border rounded-2xl p-3 space-y-2 shadow-sm">' +
+              '<div class="flex justify-between text-xs"><span class="font-bold">₹' + (r.amount || 0) + ' • ' + (r.utr || "-") + '</span><span class="uppercase">' + st + '</span></div>' +
+              '<div class="text-[11px] text-slate-500">' + (r.userEmail || r.uid || "") + '</div>' +
+              (st === "pending"
+                ? '<div class="grid grid-cols-2 gap-2">' +
+                  '<button onclick="approveRecharge(\'' + r.id + '\')" class="bg-emerald-600 text-white py-1.5 rounded-xl text-xs font-bold">Approve</button>' +
+                  '<button onclick="rejectRecharge(\'' + r.id + '\')" class="bg-rose-600 text-white py-1.5 rounded-xl text-xs font-bold">Reject</button>' +
+                  '</div>'
+                : '') +
+              '</div>';
+          }).join("");
+        }));
+
+        unsubs.push(db.collection("bookings").onSnapshot(function (snap) {
+          bookingDocs = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          renderStats();
+          renderHistory();
+        }));
+      }
+
+      window.workerAction = function (uid, patch) {
+        db.collection("workers").doc(uid).set(patch, { merge: true }).catch(function (e) { alert(e.message); });
+      };
+
+      window.rejectRecharge = function (id) {
+        const reason = (prompt("Reject reason (optional):") || "").trim();
+        db.collection("recharge_requests").doc(id).update({
+          status: "rejected",
+          rejectReason: reason,
+          rejectedAt: Date.now()
+        }).catch(function (e) { alert(e.message); });
+      };
+
+      window.approveRecharge = function (reqId) {
+        const reqRef = db.collection("recharge_requests").doc(reqId);
+        db.runTransaction(function (tx) {
+          return tx.get(reqRef).then(function (snap) {
+            if (!snap.exists) return;
+            const r = snap.data();
+            if (r.status === "approved") return;
+            const userRef = db.collection("users").doc(r.uid);
+            return tx.get(userRef).then(function (uSnap) {
+              const bal = uSnap.exists ? Number(uSnap.data().wallet || 0) : 0;
+              tx.set(userRef, { wallet: bal + Number(r.amount || 0) }, { merge: true });
+              tx.update(reqRef, { status: "approved", approvedAt: Date.now() });
             });
           });
-        } else if (rej) {
-          db.collection("upiRequests").doc(rej.dataset.reject).update({ status: "rejected" });
-        }
-      });
-
-      document.getElementById("admin-workers-list").addEventListener("click", function (e) {
-        const v = e.target.closest(".verify-w");
-        const b = e.target.closest(".block-w");
-        if (v) db.collection("workers").doc(v.dataset.verify).update({ verified: v.dataset.val === "true" });
-        if (b) db.collection("workers").doc(b.dataset.block).update({ blocked: b.dataset.val === "true" });
-      });
+        }).catch(function (e) { alert(e.message); });
+      };
     })();
   </script>
 </body>
