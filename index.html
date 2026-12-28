@@ -122,9 +122,6 @@
       firebase.initializeApp(firebaseConfig);
       const auth = firebase.auth();
       const db = firebase.firestore();
-      auth.getRedirectResult().catch(function (e) {
-  if (e && e.message) alert("Login error: " + e.message);
-});
       
 
       let currentUser = null;
