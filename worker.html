@@ -2,98 +2,180 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ApnaMistri Worker</title>
+  <meta name="theme-color" content="#1d4ed8" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
-<body class="bg-gray-100 min-h-screen flex justify-center p-3">
-  <div class="w-full max-w-md space-y-3">
-    <div class="bg-blue-700 text-white p-4 rounded-2xl flex justify-between items-center">
+<body class="bg-gray-100 font-sans text-gray-800 flex justify-center">
+  <div class="w-full max-w-md min-h-screen bg-gray-50 flex flex-col shadow-xl">
+
+    <header class="bg-blue-700 text-white px-4 py-3.5 rounded-b-3xl shadow-md flex justify-between items-center">
       <div>
         <h1 class="text-base font-extrabold">ApnaMistri Worker</h1>
-        <p id="w-auth-label" class="text-[11px] text-blue-100">Login pending</p>
+        <p id="worker-label" class="text-[11px] text-blue-100">Login pending</p>
       </div>
-      <a href="./index.html" class="bg-white/15 text-xs px-3 py-1 rounded-full">Customer</a>
-    </div>
+      <div class="flex items-center gap-2">
+        <a href="./index.html" class="bg-white/15 border border-white/30 text-white text-xs font-bold px-3 py-1 rounded-full">Customer</a>
+        <button id="btn-logout" class="hidden bg-white/15 text-white text-[10px] font-bold px-2 py-1 rounded-full">Logout</button>
+      </div>
+    </header>
 
-    <div id="w-otp-box" class="bg-white p-4 rounded-2xl border space-y-2">
-      <input id="w-login-phone" type="tel" placeholder="+919876543210" class="w-full px-3 py-2 text-xs border rounded-xl" />
-      <div id="w-recaptcha"></div>
-      <button id="w-send-otp" class="w-full bg-blue-600 text-white py-2 rounded-xl text-xs font-bold">OTP Bhejein</button>
-      <input id="w-login-otp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" class="w-full px-3 py-2 text-xs border rounded-xl" />
-      <button id="w-verify-otp" class="w-full bg-green-600 text-white py-2 rounded-xl text-xs font-bold">Verify & Login</button>
-    </div>
+    <main class="flex-1 p-3 space-y-3 overflow-y-auto">
+      <section id="auth-box" class="bg-white p-4 rounded-2xl border space-y-2.5 shadow-sm text-center">
+        <h2 class="text-sm font-bold text-gray-800">Worker Google Login</h2>
+        <p class="text-[11px] text-gray-500">Profile register karne aur bookings dekhne ke liye Google se sign in karein.</p>
+        <button id="btn-google-login" class="w-full bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold">
+          Continue with Google
+        </button>
+      </section>
 
-    <div id="w-form-box" class="hidden bg-white p-4 rounded-2xl border space-y-2.5">
-      <h2 class="text-sm font-bold">Worker Registration</h2>
-      <input id="w-name" type="text" placeholder="Poora Naam" class="w-full px-3 py-2 text-xs border rounded-xl" />
-      <select id="w-role" class="w-full px-3 py-2 text-xs border rounded-xl bg-white">
-        <option>Electrician</option><option>Plumber</option><option>Mistri</option><option>Labour</option><option>Painter</option>
-      </select>
-      <input id="w-rate" type="text" placeholder="Rate (e.g. ₹200 visit)" class="w-full px-3 py-2 text-xs border rounded-xl" />
-      <button id="btn-register" class="w-full bg-blue-600 text-white py-2 rounded-xl text-xs font-bold">Register Karein</button>
-      <p id="w-status" class="text-xs text-gray-500"></p>
-    </div>
+      <section id="worker-panel" class="hidden space-y-3">
+        <div class="bg-white p-4 rounded-2xl border space-y-2.5 shadow-sm">
+          <div class="flex justify-between items-center">
+            <h2 class="text-sm font-bold">Worker Profile</h2>
+            <span id="verify-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Pending</span>
+          </div>
+          <input id="w-name" type="text" placeholder="Aapka naam (e.g., Ramesh)" class="w-full border rounded-xl px-3 py-2 text-xs" />
+          <select id="w-role" class="w-full border rounded-xl px-3 py-2 text-xs bg-white">
+            <option value="Electrician">Electrician</option>
+            <option value="Plumber">Plumber</option>
+            <option value="Mistri">Mistri</option>
+            <option value="Labour">Labour</option>
+            <option value="Painter">Painter</option>
+          </select>
+          <input id="w-rate" type="text" placeholder="Rate (e.g., ₹200 visit / ₹650 din)" class="w-full border rounded-xl px-3 py-2 text-xs" />
+          <input id="w-phone" type="tel" placeholder="Mobile number (optional)" class="w-full border rounded-xl px-3 py-2 text-xs" />
+          <button id="btn-save-profile" class="w-full bg-green-600 text-white py-2.5 rounded-xl text-xs font-bold">
+            Save / Update Profile
+          </button>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border space-y-2 shadow-sm">
+          <h2 class="text-sm font-bold">Aapki Bookings</h2>
+          <div id="worker-bookings" class="space-y-2 text-xs text-gray-500">Abhi koi booking nahi.</div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script>
     (function () {
       const firebaseConfig = {
-        apiKey: "YOUR_API_KEY",
-        authDomain: "apnamistri-1517a.firebaseapp.com",
-        projectId: "apnamistri-1517a",
-        storageBucket: "apnamistri-1517a.firebasestorage.app",
-        messagingSenderId: "612523705561",
-        appId: "YOUR_APP_ID"
-      };
+  apiKey: "AIzaSyAljz1kfkWq_B1VXk0JIADT2d2mmRV8V-o",
+  authDomain: "apnamistri-1517a.firebaseapp.com",
+  projectId: "apnamistri-1517a",
+  storageBucket: "apnamistri-1517a.firebasestorage.app",
+  messagingSenderId: "612523705561",
+  appId: "1:612523705561:web:8868ac2e2d168ea9bf6ac8"
+};
       firebase.initializeApp(firebaseConfig);
       const auth = firebase.auth();
       const db = firebase.firestore();
-      let conf = null, rec = null, user = null;
 
-      document.getElementById("w-send-otp").addEventListener("click", function () {
-        const phone = document.getElementById("w-login-phone").value.trim();
-        if (!rec) rec = new firebase.auth.RecaptchaVerifier("w-recaptcha", { size: "invisible" });
-        auth.signInWithPhoneNumber(phone, rec).then(function (c) { conf = c; alert("OTP bhej diya."); }).catch(function (e) { alert(e.message); });
-      });
+      let currentUser = null;
+      let unsubWorker = null;
+      let unsubBookings = null;
 
-      document.getElementById("w-verify-otp").addEventListener("click", function () {
-        conf.confirm(document.getElementById("w-login-otp").value.trim()).catch(function () { alert("Galat OTP."); });
-      });
-
-      auth.onAuthStateChanged(function (u) {
-        user = u;
-        document.getElementById("w-otp-box").classList.toggle("hidden", !!u);
-        document.getElementById("w-form-box").classList.toggle("hidden", !u);
-        document.getElementById("w-auth-label").textContent = u ? u.phoneNumber : "Login pending";
-        if (!u) return;
-        db.collection("workers").where("uid", "==", u.uid).onSnapshot(function (snap) {
-          if (!snap.empty) {
-            const d = snap.docs[0].data();
-            document.getElementById("w-status").textContent = d.blocked ? "Blocked by Admin" : (d.verified ? "Verified & Live" : "Pending Admin Verification");
-          }
+      document.getElementById("btn-google-login").addEventListener("click", function () {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        auth.signInWithPopup(provider).catch(function (e) {
+          alert(e.code + ": " + e.message);
         });
       });
 
-      document.getElementById("btn-register").addEventListener("click", function () {
+      document.getElementById("btn-logout").addEventListener("click", function () {
+        auth.signOut();
+      });
+
+      auth.onAuthStateChanged(function (user) {
+        currentUser = user;
+        if (unsubWorker) { unsubWorker(); unsubWorker = null; }
+        if (unsubBookings) { unsubBookings(); unsubBookings = null; }
+
+        document.getElementById("auth-box").classList.toggle("hidden", !!user);
+        document.getElementById("worker-panel").classList.toggle("hidden", !user);
+        document.getElementById("btn-logout").classList.toggle("hidden", !user);
+        document.getElementById("worker-label").textContent = user ? (user.email || user.displayName || "Signed in") : "Login pending";
+
         if (!user) return;
+        if (!document.getElementById("w-name").value && user.displayName) {
+          document.getElementById("w-name").value = user.displayName;
+        }
+
+        const workerRef = db.collection("workers").doc(user.uid);
+        unsubWorker = workerRef.onSnapshot(function (doc) {
+          if (!doc.exists) return;
+          const d = doc.data();
+          document.getElementById("w-name").value = d.name || "";
+          document.getElementById("w-role").value = d.role || "Electrician";
+          document.getElementById("w-rate").value = d.rate || "";
+          document.getElementById("w-phone").value = d.phone || "";
+
+          const badge = document.getElementById("verify-badge");
+          if (d.blocked) {
+            badge.textContent = "Blocked";
+            badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold";
+          } else if (d.verified) {
+            badge.textContent = "Verified";
+            badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-bold";
+          } else {
+            badge.textContent = "Pending Verification";
+            badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold";
+          }
+        });
+
+        unsubBookings = db.collection("bookings").where("workerId", "==", user.uid)
+          .onSnapshot(function (snap) {
+            const box = document.getElementById("worker-bookings");
+            if (snap.empty) {
+              box.textContent = "Abhi koi booking nahi.";
+              return;
+            }
+            box.innerHTML = snap.docs.map(function (doc) {
+              const b = doc.data();
+              return '<div class="border rounded-xl p-2.5 bg-gray-50">' +
+                '<div class="font-bold text-gray-800">' + (b.customerEmail || "Customer") + '</div>' +
+                '<div class="text-[11px] text-gray-600">Role: ' + (b.role || "-") + ' • OTP: <b>' + (b.otp || "-") + '</b> • Fee: ₹' + (b.fee || 0) + '</div>' +
+                '</div>';
+            }).join("");
+          });
+      });
+
+      document.getElementById("btn-save-profile").addEventListener("click", function () {
+        if (!currentUser) return;
         const name = document.getElementById("w-name").value.trim();
         const role = document.getElementById("w-role").value;
-        const rate = document.getElementById("w-rate").value.trim() || "₹300 visit";
-        if (!name) { alert("Naam bharein."); return; }
-        db.collection("workers").doc(user.uid).set({
-          uid: user.uid,
-          name: name,
-          role: role,
-          phone: user.phoneNumber,
-          rate: rate,
-          verified: false,
-          blocked: false,
-          createdAt: Date.now()
-        }, { merge: true }).then(function () { alert("Registration bhej diya gaya. Admin verify karega."); });
+        const rate = document.getElementById("w-rate").value.trim();
+        const phone = document.getElementById("w-phone").value.trim();
+
+        if (!name || !rate) {
+          alert("Naam aur rate daalein.");
+          return;
+        }
+
+        const workerRef = db.collection("workers").doc(currentUser.uid);
+        workerRef.get().then(function (doc) {
+          const existing = doc.exists ? doc.data() : {};
+          return workerRef.set({
+            uid: currentUser.uid,
+            email: currentUser.email || "",
+            name: name,
+            role: role,
+            rate: rate,
+            phone: phone,
+            verified: existing.verified === true,
+            blocked: existing.blocked === true,
+            updatedAt: Date.now()
+          }, { merge: true });
+        }).then(function () {
+          alert("Profile save ho gaya. Admin verification ka wait karein.");
+        }).catch(function (err) {
+          alert(err.message);
+        });
       });
     })();
   </script>
