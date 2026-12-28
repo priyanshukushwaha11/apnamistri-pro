@@ -10,36 +10,48 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
-<body class="bg-gray-100 font-sans text-gray-800 flex justify-center">
-  <div class="w-full max-w-md min-h-screen bg-gray-50 flex flex-col shadow-xl">
+<body class="bg-slate-100 font-sans text-slate-800 flex justify-center">
+  <div class="w-full max-w-md min-h-screen bg-slate-50 flex flex-col shadow-xl">
 
     <header class="bg-blue-700 text-white px-4 py-3.5 rounded-b-3xl shadow-md flex justify-between items-center">
       <div>
         <h1 class="text-base font-extrabold">ApnaMistri Worker</h1>
         <p id="worker-label" class="text-[11px] text-blue-100">Login pending</p>
       </div>
-      <div class="flex items-center gap-2">
-        <a href="./index.html" class="bg-white/15 border border-white/30 text-white text-xs font-bold px-3 py-1 rounded-full">Customer</a>
-        <button id="btn-logout" class="hidden bg-white/15 text-white text-[10px] font-bold px-2 py-1 rounded-full">Logout</button>
+      <div class="flex items-center gap-1.5">
+        <a href="./index.html" class="bg-white/15 border border-white/25 text-xs font-bold px-2.5 py-1 rounded-full">App</a>
+        <a href="./admin.html" class="bg-white/15 border border-white/25 text-xs font-bold px-2.5 py-1 rounded-full">Admin</a>
+        <button id="btn-logout" class="hidden bg-rose-500/90 text-[10px] font-bold px-2 py-1 rounded-full">Out</button>
       </div>
     </header>
 
     <main class="flex-1 p-3 space-y-3 overflow-y-auto">
-      <section id="auth-box" class="bg-white p-4 rounded-2xl border space-y-2.5 shadow-sm text-center">
-        <h2 class="text-sm font-bold text-gray-800">Worker Google Login</h2>
-        <p class="text-[11px] text-gray-500">Profile register karne aur bookings dekhne ke liye Google se sign in karein.</p>
+      <section id="auth-box" class="bg-white p-4 rounded-2xl border shadow-sm text-center space-y-2.5">
+        <h2 class="text-sm font-bold">Worker Google Login</h2>
+        <p class="text-[11px] text-slate-500">Profile banane, availability set karne aur bookings dekhne ke liye login karein.</p>
         <button id="btn-google-login" class="w-full bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold">
           Continue with Google
         </button>
       </section>
 
       <section id="worker-panel" class="hidden space-y-3">
-        <div class="bg-white p-4 rounded-2xl border space-y-2.5 shadow-sm">
+        <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
           <div class="flex justify-between items-center">
             <h2 class="text-sm font-bold">Worker Profile</h2>
             <span id="verify-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Pending</span>
           </div>
-          <input id="w-name" type="text" placeholder="Aapka naam (e.g., Ramesh)" class="w-full border rounded-xl px-3 py-2 text-xs" />
+
+          <div class="flex justify-between items-center bg-slate-50 border rounded-xl px-3 py-2">
+            <div>
+              <div class="text-xs font-bold">Booking Availability</div>
+              <div id="avail-text" class="text-[10px] text-slate-500">Online / Available</div>
+            </div>
+            <button id="btn-toggle-avail" type="button" class="bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl">
+              Online
+            </button>
+          </div>
+
+          <input id="w-name" type="text" placeholder="Aapka naam (e.g. Ramesh)" class="w-full border rounded-xl px-3 py-2 text-xs" />
           <select id="w-role" class="w-full border rounded-xl px-3 py-2 text-xs bg-white">
             <option value="Electrician">Electrician</option>
             <option value="Plumber">Plumber</option>
@@ -47,16 +59,22 @@
             <option value="Labour">Labour</option>
             <option value="Painter">Painter</option>
           </select>
-          <input id="w-rate" type="text" placeholder="Rate (e.g., ₹200 visit / ₹650 din)" class="w-full border rounded-xl px-3 py-2 text-xs" />
-          <input id="w-phone" type="tel" placeholder="Mobile number (optional)" class="w-full border rounded-xl px-3 py-2 text-xs" />
-          <button id="btn-save-profile" class="w-full bg-green-600 text-white py-2.5 rounded-xl text-xs font-bold">
-            Save / Update Profile
-          </button>
+          <input id="w-rate" type="text" placeholder="Rate (e.g. 500)" class="w-full border rounded-xl px-3 py-2 text-xs" />
+          <input id="w-phone" type="tel" placeholder="Mobile / Area (e.g. Chauri Chaura)" class="w-full border rounded-xl px-3 py-2 text-xs" />
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-save-profile" type="button" class="bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold">
+              Save / Request
+            </button>
+            <button id="btn-decline-approval" type="button" class="bg-rose-600 text-white py-2.5 rounded-xl text-xs font-bold">
+              Decline / Withdraw
+            </button>
+          </div>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border space-y-2 shadow-sm">
+        <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-2">
           <h2 class="text-sm font-bold">Aapki Bookings</h2>
-          <div id="worker-bookings" class="space-y-2 text-xs text-gray-500">Abhi koi booking nahi.</div>
+          <div id="worker-bookings" class="space-y-2 text-xs text-slate-500">Abhi koi booking nahi.</div>
         </div>
       </section>
     </main>
@@ -77,18 +95,41 @@
       const db = firebase.firestore();
 
       let currentUser = null;
+      let isAvailable = true;
       let unsubWorker = null;
       let unsubBookings = null;
 
+      function renderAvailUI() {
+        const btn = document.getElementById("btn-toggle-avail");
+        const txt = document.getElementById("avail-text");
+        if (isAvailable) {
+          btn.textContent = "Online";
+          btn.className = "bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl";
+          txt.textContent = "Online • Bookings aa sakti hain";
+        } else {
+          btn.textContent = "Offline";
+          btn.className = "bg-slate-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl";
+          txt.textContent = "Offline • Busy mode";
+        }
+      }
+
       document.getElementById("btn-google-login").addEventListener("click", function () {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        auth.signInWithPopup(provider).catch(function (e) {
+        auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function (e) {
           alert(e.code + ": " + e.message);
         });
       });
 
       document.getElementById("btn-logout").addEventListener("click", function () {
         auth.signOut();
+      });
+
+      document.getElementById("btn-toggle-avail").addEventListener("click", function () {
+        if (!currentUser) return;
+        const next = !isAvailable;
+        db.collection("workers").doc(currentUser.uid).set({
+          isAvailable: next,
+          updatedAt: Date.now()
+        }, { merge: true }).catch(function (e) { alert(e.message); });
       });
 
       auth.onAuthStateChanged(function (user) {
@@ -100,82 +141,92 @@
         document.getElementById("worker-panel").classList.toggle("hidden", !user);
         document.getElementById("btn-logout").classList.toggle("hidden", !user);
         document.getElementById("worker-label").textContent = user ? (user.email || user.displayName || "Signed in") : "Login pending";
-
         if (!user) return;
+
         if (!document.getElementById("w-name").value && user.displayName) {
           document.getElementById("w-name").value = user.displayName;
         }
 
-        const workerRef = db.collection("workers").doc(user.uid);
-        unsubWorker = workerRef.onSnapshot(function (doc) {
-          if (!doc.exists) return;
+        const ref = db.collection("workers").doc(user.uid);
+        unsubWorker = ref.onSnapshot(function (doc) {
+          if (!doc.exists) {
+            isAvailable = true;
+            renderAvailUI();
+            return;
+          }
           const d = doc.data();
           document.getElementById("w-name").value = d.name || "";
           document.getElementById("w-role").value = d.role || "Electrician";
           document.getElementById("w-rate").value = d.rate || "";
           document.getElementById("w-phone").value = d.phone || "";
 
+          isAvailable = d.isAvailable !== false;
+          renderAvailUI();
+
           const badge = document.getElementById("verify-badge");
           if (d.blocked) {
             badge.textContent = "Blocked";
             badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold";
+          } else if (d.approvalStatus === "declined") {
+            badge.textContent = "Declined";
+            badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold";
           } else if (d.verified) {
             badge.textContent = "Verified";
             badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-bold";
           } else {
-            badge.textContent = "Pending Verification";
+            badge.textContent = "Pending";
             badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold";
           }
         });
 
-        unsubBookings = db.collection("bookings").where("workerId", "==", user.uid)
-          .onSnapshot(function (snap) {
-            const box = document.getElementById("worker-bookings");
-            if (snap.empty) {
-              box.textContent = "Abhi koi booking nahi.";
-              return;
-            }
-            box.innerHTML = snap.docs.map(function (doc) {
-              const b = doc.data();
-              return '<div class="border rounded-xl p-2.5 bg-gray-50">' +
-                '<div class="font-bold text-gray-800">' + (b.customerEmail || "Customer") + '</div>' +
-                '<div class="text-[11px] text-gray-600">Role: ' + (b.role || "-") + ' • OTP: <b>' + (b.otp || "-") + '</b> • Fee: ₹' + (b.fee || 0) + '</div>' +
-                '</div>';
-            }).join("");
-          });
+        unsubBookings = db.collection("bookings").where("workerId", "==", user.uid).onSnapshot(function (snap) {
+          const box = document.getElementById("worker-bookings");
+          if (snap.empty) {
+            box.textContent = "Abhi koi booking nahi.";
+            return;
+          }
+          box.innerHTML = snap.docs.map(function (doc) {
+            const b = doc.data();
+            return '<div class="border rounded-xl p-2.5 bg-slate-50">' +
+              '<div class="font-bold text-slate-800">' + (b.customerEmail || "Customer") + '</div>' +
+              '<div class="text-[11px] text-slate-600">' + (b.mode || "normal") + ' • ₹' + (b.fee || 0) + ' • OTP: <b>' + (b.otp || "-") + '</b> • ' + (b.status || "booked") + '</div>' +
+              '</div>';
+          }).join("");
+        });
       });
 
       document.getElementById("btn-save-profile").addEventListener("click", function () {
         if (!currentUser) return;
         const name = document.getElementById("w-name").value.trim();
-        const role = document.getElementById("w-role").value;
         const rate = document.getElementById("w-rate").value.trim();
-        const phone = document.getElementById("w-phone").value.trim();
+        if (!name || !rate) return alert("Naam aur rate daalein.");
 
-        if (!name || !rate) {
-          alert("Naam aur rate daalein.");
-          return;
-        }
+        db.collection("workers").doc(currentUser.uid).set({
+          uid: currentUser.uid,
+          email: currentUser.email || "",
+          name: name,
+          role: document.getElementById("w-role").value,
+          rate: rate,
+          phone: document.getElementById("w-phone").value.trim(),
+          isAvailable: isAvailable,
+          approvalStatus: "pending",
+          verified: false,
+          blocked: false,
+          updatedAt: Date.now()
+        }, { merge: true }).then(function () {
+          alert("Profile save ho gaya. Approval pending hai.");
+        }).catch(function (e) { alert(e.message); });
+      });
 
-        const workerRef = db.collection("workers").doc(currentUser.uid);
-        workerRef.get().then(function (doc) {
-          const existing = doc.exists ? doc.data() : {};
-          return workerRef.set({
-            uid: currentUser.uid,
-            email: currentUser.email || "",
-            name: name,
-            role: role,
-            rate: rate,
-            phone: phone,
-            verified: existing.verified === true,
-            blocked: existing.blocked === true,
-            updatedAt: Date.now()
-          }, { merge: true });
-        }).then(function () {
-          alert("Profile save ho gaya. Admin verification ka wait karein.");
-        }).catch(function (err) {
-          alert(err.message);
-        });
+      document.getElementById("btn-decline-approval").addEventListener("click", function () {
+        if (!currentUser) return;
+        db.collection("workers").doc(currentUser.uid).set({
+          approvalStatus: "declined",
+          verified: false,
+          updatedAt: Date.now()
+        }, { merge: true }).then(function () {
+          alert("Approval decline/withdraw kar diya gaya.");
+        }).catch(function (e) { alert(e.message); });
       });
     })();
   </script>
