@@ -3,114 +3,104 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ApnaMistri Pro</title>
+  <title>ApnaMistri — Local Service & Mistri Booking</title>
   <meta name="theme-color" content="#1d4ed8" />
-  <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <style>
-    body { -webkit-tap-highlight-color: transparent; background: #f3f4f6; }
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
 </head>
-<body class="font-sans text-gray-800 flex justify-center">
-  <div class="w-full max-w-md min-h-screen bg-gray-50 relative flex flex-col shadow-xl overflow-hidden">
+<body class="bg-slate-100 font-sans text-slate-800 flex justify-center">
+  <div class="w-full max-w-md min-h-screen bg-slate-50 flex flex-col shadow-xl">
 
-    <header class="bg-blue-700 text-white px-4 pt-4 pb-3 rounded-b-3xl shadow-md">
+    <header class="bg-blue-700 text-white px-4 py-3.5 rounded-b-3xl shadow-md space-y-2.5">
       <div class="flex justify-between items-center">
         <div>
-          <h1 class="text-lg font-extrabold tracking-tight flex items-center gap-1.5">
-            ApnaMistri <span class="text-[10px] bg-amber-400 text-gray-900 px-1.5 py-0.5 rounded font-black">PRO</span>
-          </h1>
+          <h1 class="text-base font-extrabold tracking-tight">ApnaMistri</h1>
           <p id="user-label" class="text-[11px] text-blue-100">Login pending</p>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="btn-recharge-open" class="bg-white/15 border border-white/30 text-white text-xs font-bold px-3 py-1 rounded-full">
-            ₹<span id="wallet-balance">0</span> +
-          </button>
-          <button id="btn-logout" class="hidden bg-white/15 text-white text-[10px] font-bold px-2 py-1 rounded-full">Logout</button>
+        <div class="flex items-center gap-1.5">
+          <a href="./worker.html" class="bg-white/15 border border-white/25 text-[11px] font-bold px-2.5 py-1 rounded-full">Worker</a>
+          <a href="./admin.html" class="bg-white/15 border border-white/25 text-[11px] font-bold px-2.5 py-1 rounded-full">Admin</a>
+          <button id="btn-logout" class="hidden bg-rose-500/90 text-[10px] font-bold px-2 py-1 rounded-full">Out</button>
         </div>
+      </div>
+
+      <div class="bg-white/15 rounded-2xl px-3.5 py-2 flex justify-between items-center">
+        <div>
+          <div class="text-[10px] text-blue-100">Wallet Balance</div>
+          <div id="wallet-balance" class="text-lg font-extrabold">₹0</div>
+        </div>
+        <button id="btn-toggle-recharge" class="bg-white text-blue-700 text-xs font-extrabold px-3 py-1.5 rounded-xl">
+          + Add Money
+        </button>
       </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto px-3 pt-3 pb-20 space-y-3 hide-scrollbar">
-      <section id="auth-box" class="bg-white p-4 rounded-2xl border space-y-2.5 shadow-sm text-center">
-        <h2 class="text-sm font-bold text-gray-800">Google se Login Karein</h2>
-        <p class="text-[11px] text-gray-500">Wallet, bookings aur verified mistri dekhne ke liye sign in karein.</p>
-        <button id="btn-google-login" class="w-full bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold">
+    <main class="flex-1 p-3 space-y-3 overflow-y-auto pb-20">
+      <!-- Auth Card -->
+      <section id="auth-card" class="bg-white p-4 rounded-2xl border shadow-sm text-center space-y-2">
+        <div class="text-sm font-bold">Google se Login karein</div>
+        <p class="text-[11px] text-slate-500">Mistri book karne, wallet recharge aur OTP verify ke liye.</p>
+        <button id="btn-google" class="w-full bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold">
           Continue with Google
         </button>
       </section>
 
-      <section id="app-content" class="hidden space-y-3">
-        <div id="view-home" class="space-y-3">
-          <div class="flex gap-2">
-            <input id="search-input" type="text" placeholder="Search karein (e.g., plumber, ramesh)..."
-              class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs shadow-sm" />
-            <button id="btn-rate-open" class="bg-blue-50 text-blue-700 border border-blue-200 px-3 rounded-xl text-xs font-bold">Rates</button>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <button data-cat="All" class="cat-btn bg-blue-600 text-white py-1.5 rounded-xl text-[11px] font-semibold">Sabhi</button>
-            <button data-cat="Electrician" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Electrician</button>
-            <button data-cat="Plumber" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Plumber</button>
-            <button data-cat="Mistri" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Mistri</button>
-            <button data-cat="Labour" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Labour</button>
-            <button data-cat="Painter" class="cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border">Painter</button>
-          </div>
-          <label class="bg-white border border-gray-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-semibold">
-            <span>Urgent (₹15):</span>
-            <input id="urgent-toggle" type="checkbox" class="w-4 h-4" />
-          </label>
-          <div id="worker-list" class="space-y-2.5 pb-4"></div>
+      <!-- Recharge Box -->
+      <section id="recharge-card" class="hidden bg-white p-3.5 rounded-2xl border shadow-sm space-y-2.5">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xs font-extrabold">Wallet Recharge (UTR)</h2>
+          <button id="btn-close-recharge" class="text-[11px] text-slate-500 font-bold">Band</button>
         </div>
-
-        <div id="view-bookings" class="hidden space-y-2.5">
-          <h2 class="text-sm font-bold">Aapki Bookings</h2>
-          <div id="bookings-list" class="space-y-2 text-xs text-gray-500">Koi booking nahi.</div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-amt="20" class="w-chip border rounded-xl py-2 text-xs font-bold">₹20</button>
+          <button type="button" data-amt="50" class="w-chip border rounded-xl py-2 text-xs font-bold">₹50</button>
+          <button type="button" data-amt="100" class="w-chip border rounded-xl py-2 text-xs font-bold">₹100</button>
+          <button type="button" id="w-custom-btn" class="w-chip border rounded-xl py-2 text-xs font-bold">Custom</button>
         </div>
+        <input id="w-custom-input" type="number" min="1" max="50000" placeholder="Custom ₹ (e.g. 75)" class="hidden w-full border rounded-xl px-3 py-2 text-xs" />
+        <input id="w-utr-input" type="text" placeholder="UTR / Ref Number daalein" class="w-full border rounded-xl px-3 py-2 text-xs" />
+        <button id="btn-submit-utr" class="w-full bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold">
+          Request Bhejein
+        </button>
       </section>
+
+      <!-- Tab 1: Workers -->
+      <section id="tab-workers" class="space-y-3">
+        <div class="bg-white p-3 rounded-2xl border shadow-sm space-y-2">
+          <div class="flex gap-2">
+            <select id="filter-role" class="border rounded-xl px-2.5 py-2 text-xs bg-white flex-1">
+              <option value="ALL">Sabhi Kaam</option>
+              <option value="Electrician">Electrician</option>
+              <option value="Plumber">Plumber</option>
+              <option value="Mistri">Mistri</option>
+              <option value="Labour">Labour</option>
+              <option value="Painter">Painter</option>
+            </select>
+            <input id="filter-area" type="text" placeholder="Area / Search" class="border rounded-xl px-2.5 py-2 text-xs flex-1" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-mode="normal" class="b-mode border rounded-xl py-2 text-xs font-bold">Normal (₹10)</button>
+            <button type="button" data-mode="urgent" class="b-mode border rounded-xl py-2 text-xs font-bold">Urgent (₹20)</button>
+          </div>
+        </div>
+        <div id="workers-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- Tab 2: Bookings -->
+      <section id="tab-bookings" class="hidden space-y-2.5"></section>
     </main>
 
-    <nav class="absolute bottom-0 left-0 right-0 bg-white border-t px-2 py-2 flex justify-around text-[11px] font-semibold">
-      <button id="tab-home" data-tab="home" class="nav-btn text-blue-600">Home</button>
-      <button id="tab-bookings" data-tab="bookings" class="nav-btn text-gray-400">Bookings (<span id="booking-count">0</span>)</button>
-      <a href="./worker.html" class="text-gray-400">Worker App</a>
+    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t grid grid-cols-2 p-1.5 gap-1.5">
+      <button id="nav-workers" class="py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">Workers</button>
+      <button id="nav-bookings" class="py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">My Bookings</button>
     </nav>
-
-    <div id="recharge-modal" class="hidden absolute inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-2xl p-4 w-full space-y-3 text-center">
-        <h3 class="text-sm font-bold">UPI se Wallet Recharge</h3>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-amt="20" class="upi-amt bg-blue-50 border py-1.5 rounded-lg font-bold text-xs">₹20</button>
-          <button type="button" data-amt="50" class="upi-amt bg-blue-600 text-white py-1.5 rounded-lg font-bold text-xs">₹50</button>
-          <button type="button" data-amt="100" class="upi-amt bg-blue-50 border py-1.5 rounded-lg font-bold text-xs">₹100</button>
-        </div>
-        <p class="text-[11px]">UPI ID: <b class="text-blue-700">priyanshukushwaha012345-6@okicici</b></p>
-        <a id="upi-pay-link" href="#" class="block bg-green-600 text-white py-1.5 rounded-lg font-bold text-xs">UPI App se Pay Karein</a>
-        <input id="upi-utr" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit UTR" class="w-full px-3 py-1.5 text-xs border rounded-lg" />
-        <button id="btn-submit-utr" class="w-full bg-blue-600 text-white py-2 rounded-xl text-xs font-bold">Request Bhejein</button>
-        <button id="btn-recharge-close" class="text-xs text-gray-500">Cancel</button>
-      </div>
-    </div>
-
-    <div id="rate-modal" class="hidden absolute inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-2xl p-4 w-full space-y-2 text-xs">
-        <h3 class="text-sm font-bold">Rate Card</h3>
-        <div class="flex justify-between"><span>Electrician Visit</span><b>₹200</b></div>
-        <div class="flex justify-between"><span>Plumber Visit</span><b>₹150</b></div>
-        <div class="flex justify-between"><span>Mistri / Din</span><b>₹650</b></div>
-        <div class="flex justify-between"><span>Labour / Din</span><b>₹450</b></div>
-        <button id="btn-rate-close" class="w-full bg-blue-600 text-white py-2 rounded-xl font-bold mt-2">Band karein</button>
-      </div>
-    </div>
   </div>
 
   <script>
     (function () {
-      const OWNER_UPI = "priyanshukushwaha012345-6@okicici";
+      const FEES = { normal: 10, urgent: 20 };
       const firebaseConfig = {
   apiKey: "AIzaSyAljz1kfkWq_B1VXk0JIADT2d2mmRV8V-o",
   authDomain: "apnamistri-1517a.firebaseapp.com",
@@ -122,163 +112,243 @@
       firebase.initializeApp(firebaseConfig);
       const auth = firebase.auth();
       const db = firebase.firestore();
-      
 
       let currentUser = null;
       let walletBalance = 0;
-      let workers = [];
-      let currentCategory = "All";
-      let upiAmount = 50;
+      let bookingMode = "normal";
+      let rechargeAmt = 50;
+      let isCustomAmt = false;
+      let allWorkers = [];
+      let unsubUser = null;
+      let unsubBookings = null;
 
-      function updateUpiLink() {
-        document.getElementById("upi-pay-link").href =
-          "upi://pay?pa=" + encodeURIComponent(OWNER_UPI) + "&pn=ApnaMistri&am=" + upiAmount + "&cu=INR&tn=WalletRecharge";
+      function setMode(m) {
+        bookingMode = m === "urgent" ? "urgent" : "normal";
+        document.querySelectorAll(".b-mode").forEach(function (b) {
+          const on = b.dataset.mode === bookingMode;
+          b.className = "b-mode border rounded-xl py-2 text-xs font-bold " + (on ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700");
+        });
       }
+      function setPreset(amt) {
+        isCustomAmt = false;
+        rechargeAmt = Number(amt);
+        document.getElementById("w-custom-input").classList.add("hidden");
+        document.querySelectorAll(".w-chip[data-amt]").forEach(function (b) {
+          const on = Number(b.dataset.amt) === rechargeAmt;
+          b.className = "w-chip border rounded-xl py-2 text-xs font-bold " + (on ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700");
+        });
+        document.getElementById("w-custom-btn").className = "w-chip border rounded-xl py-2 text-xs font-bold bg-white text-slate-700";
+      }
+
+      document.querySelectorAll(".b-mode").forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
+      document.querySelectorAll(".w-chip[data-amt]").forEach(function (b) { b.onclick = function () { setPreset(b.dataset.amt); }; });
+      document.getElementById("w-custom-btn").onclick = function () {
+        isCustomAmt = true;
+        document.querySelectorAll(".w-chip[data-amt]").forEach(function (b) { b.className = "w-chip border rounded-xl py-2 text-xs font-bold bg-white text-slate-700"; });
+        this.className = "w-chip border rounded-xl py-2 text-xs font-bold bg-blue-600 text-white border-blue-600";
+        const inp = document.getElementById("w-custom-input");
+        inp.classList.remove("hidden"); inp.value = ""; inp.focus();
+      };
+      setMode("normal");
+      setPreset(50);
+
+      document.getElementById("btn-toggle-recharge").onclick = function () { document.getElementById("recharge-card").classList.toggle("hidden"); };
+      document.getElementById("btn-close-recharge").onclick = function () { document.getElementById("recharge-card").classList.add("hidden"); };
+
+      document.getElementById("nav-workers").onclick = function () {
+        document.getElementById("tab-workers").classList.remove("hidden");
+        document.getElementById("tab-bookings").classList.add("hidden");
+        this.className = "py-2 rounded-xl text-xs font-bold bg-blue-600 text-white";
+        document.getElementById("nav-bookings").className = "py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700";
+      };
+      document.getElementById("nav-bookings").onclick = function () {
+        document.getElementById("tab-bookings").classList.remove("hidden");
+        document.getElementById("tab-workers").classList.add("hidden");
+        this.className = "py-2 rounded-xl text-xs font-bold bg-blue-600 text-white";
+        document.getElementById("nav-workers").className = "py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700";
+      };
+
+      document.getElementById("btn-google").onclick = function () {
+        auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function (e) { alert(e.message); });
+      };
+      document.getElementById("btn-logout").onclick = function () { auth.signOut(); };
+
+      document.getElementById("filter-role").onchange = renderWorkers;
+      document.getElementById("filter-area").oninput = renderWorkers;
 
       function renderWorkers() {
-        const q = document.getElementById("search-input").value.toLowerCase();
-        const fee = document.getElementById("urgent-toggle").checked ? 15 : 5;
-        const filtered = workers.filter(function (w) {
-          return (currentCategory === "All" || w.role === currentCategory) &&
-            (w.name.toLowerCase().includes(q) || w.role.toLowerCase().includes(q));
+        const role = document.getElementById("filter-role").value;
+        const q = (document.getElementById("filter-area").value || "").trim().toLowerCase();
+        const box = document.getElementById("workers-list");
+
+        const items = allWorkers.filter(function (w) {
+          if (!w.verified || w.blocked || w.approvalStatus === "declined") return false;
+          if (role !== "ALL" && w.role !== role) return false;
+          const hay = ((w.name || "") + " " + (w.role || "") + " " + (w.phone || "")).toLowerCase();
+          return !q || hay.includes(q);
         });
-        document.getElementById("worker-list").innerHTML = filtered.length
-          ? filtered.map(function (w) {
-              return '<div class="bg-white p-3 rounded-2xl border flex justify-between items-center">' +
-                '<div><h3 class="font-bold text-xs">' + w.name + ' <span class="text-[9px] bg-green-100 text-green-700 px-1 rounded">Verified</span></h3>' +
-                '<p class="text-[10px] text-gray-500">' + w.role + ' • ' + w.rate + '</p></div>' +
-                '<button data-id="' + w.id + '" data-name="' + w.name + '" data-role="' + w.role + '" data-contact="' + (w.email || w.phone || "") + '" data-fee="' + fee + '" class="book-btn bg-green-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">Book ₹' + fee + '</button></div>';
-            }).join("")
-          : '<p class="text-center text-xs text-gray-400 py-4">Abhi koi verified worker nahi hai.</p>';
+
+        if (!items.length) {
+          box.innerHTML = '<div class="bg-white border rounded-2xl p-4 text-xs text-slate-500 text-center">Abhi koi verified worker available nahi.</div>';
+          return;
+        }
+
+        const fee = FEES[bookingMode];
+        box.innerHTML = items.map(function (w) {
+          const avg = w.ratingCount ? (Number(w.ratingSum || 0) / Number(w.ratingCount)).toFixed(1) : "New";
+          const avail = w.isAvailable !== false;
+          return '<div class="bg-white border rounded-2xl p-3.5 shadow-sm space-y-2">' +
+            '<div class="flex justify-between items-start">' +
+              '<div><div class="text-sm font-extrabold">' + (w.name || "Mistri") + '</div>' +
+              '<div class="text-[11px] text-slate-500">' + (w.role || "-") + ' • Rate: ₹' + (w.rate || "-") + ' • ⭐ ' + avg + '</div></div>' +
+              '<span class="text-[10px] px-2 py-0.5 rounded-full font-bold ' + (avail ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600") + '">' + (avail ? "Available" : "Busy") + '</span>' +
+            '</div>' +
+            '<button onclick="bookWorker(\'' + w.id + '\')" ' + (!avail ? "disabled " : "") +
+              'class="w-full py-2 rounded-xl text-xs font-bold ' + (avail ? "bg-blue-600 text-white" : "bg-slate-200 text-slate-400") + '">' +
+              'Book (' + bookingMode.toUpperCase() + ' ₹' + fee + ')' +
+            '</button>' +
+          '</div>';
+        }).join("");
       }
 
-      document.getElementById("btn-google-login").addEventListener("click", function () {
-  const provider = new firebase.auth.GoogleAuthProvider();
-  auth.signInWithPopup(provider).catch(function (e) {
-    alert(e.code + ": " + e.message);
-  });
-});
-
-
-
-      document.getElementById("btn-logout").addEventListener("click", function () { auth.signOut(); });
+      db.collection("workers").onSnapshot(function (snap) {
+        allWorkers = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        renderWorkers();
+      });
 
       auth.onAuthStateChanged(function (user) {
         currentUser = user;
-        document.getElementById("auth-box").classList.toggle("hidden", !!user);
-        document.getElementById("app-content").classList.toggle("hidden", !user);
+        if (unsubUser) unsubUser();
+        if (unsubBookings) unsubBookings();
+
+        document.getElementById("auth-card").classList.toggle("hidden", !!user);
         document.getElementById("btn-logout").classList.toggle("hidden", !user);
-        document.getElementById("user-label").textContent = user ? (user.email || user.displayName || "Signed in") : "Login pending";
-        if (!user) return;
+        document.getElementById("user-label").textContent = user ? (user.email || "Signed in") : "Login pending";
 
-        const userRef = db.collection("users").doc(user.uid);
-        userRef.get().then(function (doc) {
+        if (!user) {
+          walletBalance = 0;
+          document.getElementById("wallet-balance").textContent = "₹0";
+          document.getElementById("tab-bookings").innerHTML = "";
+          return;
+        }
+
+        const uRef = db.collection("users").doc(user.uid);
+        unsubUser = uRef.onSnapshot(function (doc) {
           if (!doc.exists) {
-            userRef.set({
-              email: user.email || "",
-              name: user.displayName || "",
-              wallet: 50,
-              createdAt: Date.now()
-            });
+            uRef.set({ email: user.email || "", wallet: 50, createdAt: Date.now() }, { merge: true });
+            return;
           }
-        });
-        userRef.onSnapshot(function (doc) {
-          walletBalance = (doc.data() && doc.data().wallet) || 0;
-          document.getElementById("wallet-balance").textContent = walletBalance;
+          walletBalance = Number(doc.data().wallet || 0);
+          document.getElementById("wallet-balance").textContent = "₹" + walletBalance;
         });
 
-        db.collection("workers").where("verified", "==", true).where("blocked", "==", false)
-          .onSnapshot(function (snap) {
-            workers = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-            renderWorkers();
-          });
-
-        db.collection("bookings").where("customerUid", "==", user.uid).orderBy("createdAt", "desc")
-          .onSnapshot(function (snap) {
-            document.getElementById("booking-count").textContent = snap.size;
-            document.getElementById("bookings-list").innerHTML = snap.size
-              ? snap.docs.map(function (d) {
-                  const b = d.data();
-                  return '<div class="bg-white p-3 rounded-xl border"><b>' + b.workerName + '</b> (' + b.role + ') • OTP: <b>' + b.otp + '</b> • -₹' + b.fee + '</div>';
-                }).join("")
-              : "Koi booking nahi.";
-          });
-      });
-
-      document.getElementById("worker-list").addEventListener("click", function (e) {
-        const btn = e.target.closest(".book-btn");
-        if (!btn || !currentUser) return;
-        const fee = Number(btn.dataset.fee);
-        if (walletBalance < fee) { alert("Wallet mein balance kam hai. Recharge karein."); return; }
-        const otp = Math.floor(1000 + Math.random() * 9000);
-        const userRef = db.collection("users").doc(currentUser.uid);
-        db.runTransaction(function (tx) {
-          return tx.get(userRef).then(function (doc) {
-            const bal = (doc.data() && doc.data().wallet) || 0;
-            if (bal < fee) throw new Error("Insufficient balance");
-            tx.update(userRef, { wallet: bal - fee });
-            tx.set(db.collection("bookings").doc(), {
-              customerUid: currentUser.uid,
-              customerEmail: currentUser.email || "",
-              workerId: btn.dataset.id,
-              workerName: btn.dataset.name,
-              role: btn.dataset.role,
-              workerContact: btn.dataset.contact || "",
-              fee: fee,
-              otp: otp,
-              status: "active",
-              createdAt: Date.now()
-            });
-          });
-        }).then(function () { alert("Booked! Start OTP: " + otp); })
-          .catch(function (err) { alert(err.message); });
-      });
-
-      document.querySelectorAll(".cat-btn").forEach(function (b) {
-        b.addEventListener("click", function () {
-          currentCategory = b.dataset.cat;
-          document.querySelectorAll(".cat-btn").forEach(function (x) { x.className = "cat-btn bg-white text-gray-700 py-1.5 rounded-xl text-[11px] font-semibold border"; });
-          b.className = "cat-btn bg-blue-600 text-white py-1.5 rounded-xl text-[11px] font-semibold";
-          renderWorkers();
+        unsubBookings = db.collection("bookings").where("customerId", "==", user.uid).onSnapshot(function (snap) {
+          const box = document.getElementById("tab-bookings");
+          if (snap.empty) {
+            box.innerHTML = '<div class="bg-white border rounded-2xl p-4 text-xs text-slate-500 text-center">Abhi koi booking nahi.</div>';
+            return;
+          }
+          box.innerHTML = snap.docs.map(function (doc) {
+            const b = doc.data();
+            const done = b.status === "completed";
+            return '<div class="bg-white border rounded-2xl p-3.5 shadow-sm space-y-2 text-xs">' +
+              '<div class="flex justify-between"><span class="font-bold">' + (b.workerName || "Mistri") + ' (' + (b.role || "") + ')</span><span class="uppercase font-bold text-blue-700">' + (b.status || "booked") + '</span></div>' +
+              '<div class="text-[11px] text-slate-600">Fee: ₹' + (b.fee || 0) + ' • OTP: <b>' + (b.otp || "-") + '</b></div>' +
+              (!done
+                ? '<button onclick="completeBooking(\'' + doc.id + '\',\'' + (b.workerId || "") + '\')" class="w-full bg-emerald-600 text-white py-1.5 rounded-xl text-xs font-bold">OTP Verify & Complete</button>'
+                : (b.rated ? '<div class="text-[11px] text-amber-700 font-bold">Rated: ⭐ ' + b.rating + '/5</div>'
+                  : '<button onclick="rateWorker(\'' + doc.id + '\',\'' + (b.workerId || "") + '\')" class="w-full bg-amber-500 text-white py-1.5 rounded-xl text-xs font-bold">Rate Worker (1-5)</button>')) +
+            '</div>';
+          }).join("");
         });
       });
 
-      document.querySelectorAll(".nav-btn").forEach(function (b) {
-        b.addEventListener("click", function () {
-          const tab = b.dataset.tab;
-          document.getElementById("view-home").classList.toggle("hidden", tab !== "home");
-          document.getElementById("view-bookings").classList.toggle("hidden", tab !== "bookings");
-        });
-      });
+      document.getElementById("btn-submit-utr").onclick = async function () {
+        if (!currentUser) return alert("Pehle Google se login karein.");
+        const utr = (document.getElementById("w-utr-input").value || "").trim().toUpperCase();
+        const amt = isCustomAmt ? Math.round(Number(document.getElementById("w-custom-input").value || 0)) : rechargeAmt;
+        if (!amt || amt < 1) return alert("Valid amount daalein.");
+        if (!utr) return alert("UTR daalein.");
 
-      document.getElementById("search-input").addEventListener("input", renderWorkers);
-      document.getElementById("urgent-toggle").addEventListener("change", renderWorkers);
-      document.getElementById("btn-recharge-open").addEventListener("click", function () { updateUpiLink(); document.getElementById("recharge-modal").classList.remove("hidden"); });
-      document.getElementById("btn-recharge-close").addEventListener("click", function () { document.getElementById("recharge-modal").classList.add("hidden"); });
-      document.getElementById("btn-rate-open").addEventListener("click", function () { document.getElementById("rate-modal").classList.remove("hidden"); });
-      document.getElementById("btn-rate-close").addEventListener("click", function () { document.getElementById("rate-modal").classList.add("hidden"); });
-      document.querySelectorAll(".upi-amt").forEach(function (b) {
-        b.addEventListener("click", function () { upiAmount = Number(b.dataset.amt); updateUpiLink(); });
-      });
+        const dup = await db.collection("recharge_requests").where("utr", "==", utr).limit(1).get();
+        if (!dup.empty) return alert("Yeh UTR pehle hi submit ho chuka hai.");
 
-      document.getElementById("btn-submit-utr").addEventListener("click", function () {
-        const utr = document.getElementById("upi-utr").value.trim();
-        if (!currentUser || utr.length < 6) { alert("Sahi UTR daalein."); return; }
-        db.collection("upiRequests").add({
+        await db.collection("recharge_requests").add({
           uid: currentUser.uid,
-          email: currentUser.email || "",
-          amount: upiAmount,
+          userEmail: currentUser.email || "",
+          amount: amt,
           utr: utr,
           status: "pending",
           createdAt: Date.now()
-        }).then(function () {
-          document.getElementById("upi-utr").value = "";
-          document.getElementById("recharge-modal").classList.add("hidden");
-          alert("UTR request bhej di gayi.");
         });
-      });
+        document.getElementById("w-utr-input").value = "";
+        document.getElementById("recharge-card").classList.add("hidden");
+        alert("₹" + amt + " recharge request bhej di gayi.");
+      };
+
+      window.bookWorker = async function (workerId) {
+        if (!currentUser) return alert("Pehle Google se login karein.");
+        const w = allWorkers.find(function (x) { return x.id === workerId; });
+        if (!w) return;
+        const fee = FEES[bookingMode];
+        const otp = String(Math.floor(1000 + Math.random() * 9000));
+        const uRef = db.collection("users").doc(currentUser.uid);
+
+        try {
+          await db.runTransaction(async function (tx) {
+            const uSnap = await tx.get(uRef);
+            const bal = uSnap.exists ? Number(uSnap.data().wallet || 0) : 0;
+            if (bal < fee) throw new Error("Wallet kam hai (₹" + fee + " chahiye).");
+            tx.set(uRef, { wallet: bal - fee }, { merge: true });
+            tx.set(db.collection("bookings").doc(), {
+              customerId: currentUser.uid,
+              customerEmail: currentUser.email || "",
+              workerId: w.id,
+              workerName: w.name || "",
+              role: w.role || "",
+              mode: bookingMode,
+              fee: fee,
+              otp: otp,
+              status: "booked",
+              createdAt: Date.now()
+            });
+          });
+          alert("Booked! Charge ₹" + fee + " • OTP: " + otp);
+          document.getElementById("nav-bookings").click();
+        } catch (e) {
+          alert(e.message);
+        }
+      };
+
+      window.completeBooking = async function (bookingId) {
+        const entered = (prompt("4-digit OTP daalein:") || "").trim();
+        const ref = db.collection("bookings").doc(bookingId);
+        const snap = await ref.get();
+        if (!snap.exists) return;
+        if (String(snap.data().otp) !== entered) return alert("Galat OTP.");
+        await ref.update({ status: "completed", completedAt: Date.now() });
+        alert("Job complete ho gayi.");
+      };
+
+      window.rateWorker = async function (bookingId, workerId) {
+        const r = Number(prompt("1 se 5 ke beech rating dein:") || 0);
+        if (r < 1 || r > 5) return alert("1 se 5 ke beech number daalein.");
+        await db.collection("bookings").doc(bookingId).update({ rated: true, rating: r });
+        if (workerId) {
+          const wRef = db.collection("workers").doc(workerId);
+          await db.runTransaction(async function (tx) {
+            const snap = await tx.get(wRef);
+            if (!snap.exists) return;
+            const d = snap.data();
+            tx.set(wRef, {
+              ratingSum: Number(d.ratingSum || 0) + r,
+              ratingCount: Number(d.ratingCount || 0) + 1
+            }, { merge: true });
+          });
+        }
+        alert("Rating save ho gayi.");
+      };
     })();
   </script>
 </body>
 </html>
-
